@@ -34,11 +34,33 @@ class PathProvider:
         return Path(__file__).resolve().parent
 
     @classmethod
+    def documents_dir(cls) -> Path:
+        """The user's Documents folder, wherever Windows keeps it.
+
+        The installer writes its files to {userdocs}, so the program has to ask
+        the same question the installer did. Path.home()/"Documents" is wrong
+        on a profile whose Documents folder was moved, which is what OneDrive
+        does by default, and the assets would then be looked for in a folder
+        that does not have them.
+        """
+        try:
+            from PySide6.QtCore import QStandardPaths
+
+            location = QStandardPaths.writableLocation(
+                QStandardPaths.StandardLocation.DocumentsLocation
+            )
+        except Exception:
+            location = ""
+        if location:
+            return Path(location)
+        return Path.home() / "Documents"
+
+    @classmethod
     def _get_base_dir(cls) -> Path:
         app_dir = cls._get_app_dir()
         if cls._is_frozen():
             if (app_dir / "installed.tag").is_file():
-                return Path.home() / "Documents" / "Ahmed Samy" / "ImageType"
+                return cls.documents_dir() / "Ahmed Samy" / "ImageType"
             return app_dir / "data"
         return app_dir
 
