@@ -1,5 +1,8 @@
 {
-    "version": "1.1",
-    "direct_download_url": "https://github.com/ahmedthebest31/ImageType/releases/download/v1.6/ImageType_v1.6.zip",
-    "whats_new": "أضفنا هذه التغييرات في الإصدار الجديد:\n- تم إصلاح مشكلة عدم تحديث المعاينة الحية.\n- استبدال قائمة تنسيق الخطوط بمربعات اختيار (checkboxes).\n- إضافة خيار الخط القرآني."
+    "version": "3.0.0",
+    "direct_download_url": "https://github.com/ahmedthebest31/ImageType/releases/download/v3.0.0/ImageType_Setup.exe",
+    "whats_new": {
+        "en": "ImageType 3.0.0. The full list of changes is on the release page.",
+        "ar": "ImageType 3.0.0. قائمة التغييرات كاملة على صفحة الإصدار."
+    }
 }

@@ -11,8 +11,33 @@ permissions:
   contents: write
 
 jobs:
+  prepare:
+    # Everything that carries the version is checked here, so a release cannot
+    # ship a tag, an installer and an update manifest that disagree.
+    name: Check the version
+    runs-on: ubuntu-latest
+    outputs:
+      version: ${{ steps.check.outputs.version }}
+    steps:
+      - name: Checkout Code
+        uses: actions/checkout@v4
+
+      - name: Compare the tag with the version files
+        id: check
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 scripts/check_version.py "${{ github.event.release.tag_name }}"
+          python3 - "${{ github.event.release.tag_name }}" >> "$GITHUB_OUTPUT" <<'EOF'
+          import sys
+          sys.path.insert(0, "scripts")
+          tag = sys.argv[1]
+          print("version=" + (tag[1:] if tag[:1] in ("v", "V") else tag))
+          EOF
+
   build-windows:
     name: Build Windows
+    needs: prepare
     runs-on: windows-latest
     steps:
       - name: Checkout Code
@@ -31,7 +56,7 @@ jobs:
         run: uv run pyinstaller --noconfirm --onefile --windowed --name="ImageType" --icon="assets/icon_64.ico" main.py
 
       - name: Build Setup Installer (Inno Setup)
-        run: iscc imagetype_build.iss
+        run: iscc /DMyAppVersion=${{ needs.prepare.outputs.version }} imagetype_build.iss
 
       - name: Assemble Windows Portable
         shell: pwsh
@@ -59,7 +84,8 @@ jobs:
 
   build-linux:
     name: Build Linux
-    runs-on: ubuntu-latest
+    needs: prepare
+    runs-on: ubuntu-22.04
     steps:
       - name: Checkout Code
         uses: actions/checkout@v4
@@ -102,6 +128,7 @@ jobs:
 
   build-macos:
     name: Build macOS
+    needs: prepare
     runs-on: macos-latest
     steps:
       - name: Checkout Code

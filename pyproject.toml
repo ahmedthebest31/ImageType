@@ -1,6 +1,6 @@
 [project]
 name = "ImageType"
-version = "3.0.0"
+dynamic = ["version"]
 description = "An application for adding text to images, with support for templates and multiple languages."
 readme = "README.md"
 requires-python = ">=3.14"
@@ -19,4 +19,18 @@ imagetype = "main:main"
 [dependency-groups]
 dev = [
     "pyinstaller",
+    "pytest",
 ]
+
+[tool.setuptools]
+py-modules = [
+    "main",
+    "update_manager",
+    "version",
+]
+
+[tool.setuptools.dynamic]
+version = {attr = "version.APP_VERSION"}
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

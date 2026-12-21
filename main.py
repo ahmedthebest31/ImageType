@@ -15,7 +15,7 @@ from typing import Optional, Dict, Any, Tuple
 import arabic_reshaper
 from bidi.algorithm import get_display
 
-APP_VERSION = "1.9"
+from version import APP_VERSION
 GITHUB_VERSION_URL = "https://raw.githubusercontent.com/ahmedthebest31/ImageType/main/version.json"
 GITHUB_RELEASES_URL = "https://github.com/ahmedthebest31/ImageType/releases"
 GITHUB_URL = "https://github.com/ahmedthebest31/ImageType"

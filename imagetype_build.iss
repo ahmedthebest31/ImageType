@@ -1,5 +1,8 @@
 #define MyAppName "ImageType"
+; Passed by the release workflow as /DMyAppVersion=<version>.
+#ifndef MyAppVersion
 #define MyAppVersion "3.0.0"
+#endif
 #define MyAppPublisher "Ahmed Samy Elkhouly"
 #define MyAppURL "https://github.com/ahmedthebest31/ImageType"
 #define MyAppExeName "ImageType.exe"
