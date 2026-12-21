@@ -8,7 +8,7 @@ from PySide6.QtWidgets import (
     QPushButton, QPlainTextEdit, QComboBox, QFileDialog, QMessageBox, QCheckBox,
     QDialog, QVBoxLayout, QHBoxLayout, QMenu, QInputDialog, QSpinBox
 )
-from PySide6.QtGui import QPixmap, QImage, QKeyEvent, QGuiApplication, QDesktopServices, QAction, QActionGroup, QFontDatabase, QIcon
+from PySide6.QtGui import QPixmap, QImage, QKeyEvent, QGuiApplication, QDesktopServices, QAction, QActionGroup, QIcon
 from PySide6.QtCore import Qt, QTimer, QUrl, QThread, Signal, QObject
 from PIL import Image, ImageDraw, ImageFont
 from PIL.ImageQt import ImageQt
@@ -16,6 +16,7 @@ from typing import Optional, Dict, Any, Tuple
 import arabic_reshaper
 from bidi.algorithm import get_display
 
+import fonts
 from version import APP_VERSION
 GITHUB_VERSION_URL = "https://raw.githubusercontent.com/ahmedthebest31/ImageType/main/version.json"
 GITHUB_RELEASES_URL = "https://github.com/ahmedthebest31/ImageType/releases"
@@ -831,12 +832,11 @@ class ImageTextEditorApp(QMainWindow):
         self.font_family_combo.clear()
         self.font_family_combo.setAccessibleName(tr("font_family_combo_label"))
 
-        db = QFontDatabase()
-        families = db.families()
-
-        self.font_family_combo.addItem("Amiri") # Add our bundled font first
-        for family in sorted(families):
-            if family != "Amiri":
+        # Only families that have a font file behind them: a name Qt knows but
+        # Pillow cannot open would draw in Amiri without saying so.
+        self.font_family_combo.addItem("Amiri")  # the bundled font comes first
+        for family in fonts.families():
+            if family.casefold() != "amiri":
                 self.font_family_combo.addItem(family)
 
         if current_text:
@@ -993,14 +993,9 @@ class ImageTextEditorApp(QMainWindow):
         if font_family == "Amiri":
             font_identifier = self.font_paths.get(font_style, amiri_fallback_path)
         else:
-            style_str = ""
-            if font_style == "bold":
-                style_str = " Bold"
-            elif font_style == "italic":
-                style_str = " Italic"
-            elif font_style == "bold_italic":
-                style_str = " Bold Italic"
-            font_identifier = f"{font_family}{style_str}"
+            # Pillow needs a file, not a family name, so the family is looked up
+            # among the fonts that are really installed.
+            font_identifier = fonts.resolve(font_family, font_style) or amiri_fallback_path
 
         draw = ImageDraw.Draw(image)
 

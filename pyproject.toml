@@ -24,6 +24,7 @@ dev = [
 
 [tool.setuptools]
 py-modules = [
+    "fonts",
     "main",
     "update_manager",
     "version",
