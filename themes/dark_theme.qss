@@ -73,6 +73,24 @@ QComboBox QAbstractItemView {
     selection-color: #ffffff;
     outline: none;
 }
+QSpinBox {
+    background-color: #2b2b2b;
+    color: #ffffff;
+    border: 1px solid #555555;
+    padding: 4px 8px;
+    border-radius: 6px;
+}
+QSpinBox:hover {
+    border: 1px solid #888888;
+}
+QSpinBox::up-button, QSpinBox::down-button {
+    width: 20px;
+    border: 0px;
+    background: #3a3a3a;
+}
+QSpinBox::up-button:hover, QSpinBox::down-button:hover {
+    background: #4a4a4a;
+}
 QPlainTextEdit {
     background-color: #1e1e1e;
     color: #ffffff;
@@ -90,6 +108,18 @@ QCheckBox {
 QCheckBox::indicator {
     width: 20px;
     height: 20px;
+    border: 2px solid #9aa0a6;
+    border-radius: 4px;
+    background: #1f1f1f;
+}
+QCheckBox::indicator:checked {
+    /* A filled green square is the tick: a blind user is told the state, and a
+       low-vision user has to be able to see it too. */
+    border: 2px solid #7ee787;
+    background: #2ea043;
+}
+QCheckBox::indicator:hover {
+    border-color: #ffffff;
 }
 QLabel {
     color: #ffffff;

@@ -74,6 +74,24 @@ QComboBox QAbstractItemView {
     selection-color: #ffffff;
     outline: none;
 }
+QSpinBox {
+    background-color: #ffffff;
+    color: #1a1a1a;
+    border: 1px solid #c7c7c7;
+    padding: 4px 8px;
+    border-radius: 6px;
+}
+QSpinBox:hover {
+    border: 1px solid #8a8a8a;
+}
+QSpinBox::up-button, QSpinBox::down-button {
+    width: 20px;
+    border: 0px;
+    background: #e8e8e8;
+}
+QSpinBox::up-button:hover, QSpinBox::down-button:hover {
+    background: #d8d8d8;
+}
 QPlainTextEdit {
     background-color: #ffffff;
     color: #1a1a1a;
@@ -91,6 +109,16 @@ QCheckBox {
 QCheckBox::indicator {
     width: 20px;
     height: 20px;
+    border: 2px solid #6b7280;
+    border-radius: 4px;
+    background: #ffffff;
+}
+QCheckBox::indicator:checked {
+    border: 2px solid #1a7f37;
+    background: #2ea043;
+}
+QCheckBox::indicator:hover {
+    border-color: #1a1a1a;
 }
 QLabel {
     color: #1a1a1a;
