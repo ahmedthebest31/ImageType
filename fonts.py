@@ -47,9 +47,24 @@ class FontFace:
     path: str
 
 
+_EXTRA_DIRECTORIES: list[Path] = []
+
+
+def add_directory(path: Path) -> None:
+    """Also look for fonts in this folder, before the platform's own.
+
+    The program ships Amiri and Cairo beside itself, and a bundled font is as
+    usable as an installed one, so it belongs in the same list.
+    """
+    directory = Path(path)
+    if directory not in _EXTRA_DIRECTORIES:
+        _EXTRA_DIRECTORIES.append(directory)
+        reset_cache()
+
+
 def font_directories() -> list[Path]:
     """The folders the platform keeps fonts in."""
-    directories: list[Path] = []
+    directories: list[Path] = list(_EXTRA_DIRECTORIES)
     if sys.platform.startswith("win"):
         windows = os.environ.get("WINDIR") or os.environ.get("SystemRoot") or r"C:\Windows"
         directories.append(Path(windows) / "Fonts")
@@ -227,5 +242,43 @@ def resolve(family: str, style: str = "regular") -> str | None:
     return matches[0].path
 
 
+def styles_for(family: str) -> set[str]:
+    """The styles this family really has a file for.
+
+    Cairo ships in six weights and no italic, so asking it for italic would
+    otherwise draw the regular file and say nothing.
+    """
+    wanted = (family or "").strip().casefold()
+    if not wanted:
+        return set()
+    return {
+        _style_key(face.style)
+        for face in scan()
+        if face.family.casefold() == wanted
+    }
+
+
 def is_installed(family: str) -> bool:
     return resolve(family) is not None
+
+
+def find_covering(text: str, limit: int = 250) -> str | None:
+    """A font file that can draw every character of the text, if one is there.
+
+    The scan stops after a bounded number of faces so a render is never held up
+    by a machine with thousands of fonts.
+    """
+    import glyphs
+
+    if not text:
+        return None
+    for face in scan():
+        if limit <= 0:
+            return None
+        limit -= 1
+        try:
+            if not glyphs.missing_characters(face.path, text):
+                return face.path
+        except Exception:
+            continue
+    return None

@@ -18,6 +18,7 @@ import arabic_reshaper
 from bidi.algorithm import get_display
 
 import fonts
+import glyphs
 from version import APP_VERSION
 GITHUB_VERSION_URL = "https://raw.githubusercontent.com/ahmedthebest31/ImageType/main/version.json"
 GITHUB_RELEASES_URL = "https://github.com/ahmedthebest31/ImageType/releases"
@@ -124,6 +125,9 @@ PathProvider.setup_data_dir()
 CONFIG_FILE = str(PathProvider.get_config_path())
 LANGUAGES_DIR = str(PathProvider.get_languages_dir())
 FONTS_DIR = str(PathProvider.get_fonts_dir())
+# The fonts that ship with the program are offered like installed ones; without
+# this the bundled Cairo font was never in the list and could not be picked.
+fonts.add_directory(Path(FONTS_DIR))
 TEMPLATES_DIR = str(PathProvider.get_templates_dir())
 THEMES_DIR = str(PathProvider.get_themes_dir())
 TRANSLATIONS = {}
@@ -1016,7 +1020,18 @@ class ImageTextEditorApp(QMainWindow):
         self.on_font_family_changed()
 
     def _populate_font_style_combo(self) -> None:
+        """Offer the styles this family really has a file for.
+
+        A family with no italic file used to keep offering Italic, and picking
+        it drew the regular file without a word: nothing on screen and nothing
+        spoken said the choice had done nothing. The Quran style only exists for
+        the bundled Amiri, so it is only offered there.
+        """
         current_data = self.font_style_combo.currentData()
+        family = self.font_family_combo.currentText() or "Amiri"
+        available = set(fonts.styles_for(family))
+        if family.casefold() == "amiri":
+            available.add("quran")
         self.font_style_combo.clear()
         self.font_style_combo.setAccessibleName(tr("font_style_combo_label"))
         styles = {
@@ -1024,11 +1039,13 @@ class ImageTextEditorApp(QMainWindow):
             "bold": "font_style_bold",
             "italic": "font_style_italic",
             "bold_italic": "font_style_bold_italic",
-            "quran": "font_style_quran"
+            "quran": "font_style_quran",
         }
-        for data, key in styles.items():
-            self.font_style_combo.addItem(tr(key), data)
-        self._set_combo_by_data(self.font_style_combo, current_data)
+        offered = [data for data in styles if data in available] or ["regular"]
+        for data in offered:
+            self.font_style_combo.addItem(tr(styles[data]), data)
+        if current_data in offered:
+            self._set_combo_by_data(self.font_style_combo, current_data)
 
     def _populate_font_family_combo(self) -> None:
         current_text = self.font_family_combo.currentText()
@@ -1048,6 +1065,7 @@ class ImageTextEditorApp(QMainWindow):
             self.font_family_combo.setCurrentText("Amiri")
 
     def on_font_family_changed(self, family: Optional[str] = None) -> None:
+        self._populate_font_style_combo()
         self.update_preview_live()
 
     def _populate_combo(self, combo: QComboBox, label: str, items: Dict[Any, str]) -> None:
@@ -1287,29 +1305,9 @@ class ImageTextEditorApp(QMainWindow):
         if not Path(font_identifier).exists() and font_family == "Amiri":
              return image
 
-        # Font fallback mechanism for unsupported characters (like Arabic)
-        try:
-            test_font = ImageFont.truetype(font_identifier, 20)
-            
-            missing_boxes = [
-                test_font.getmask('\uFFFF').getbbox(),
-                test_font.getmask('\uFFFD').getbbox(),
-                test_font.getmask('\u0000').getbbox()
-            ]
-            
-            reshaped_text = get_display(arabic_reshaper.reshape(text))
-            
-            for char in set(reshaped_text):
-                if char.isspace(): continue
-                char_bbox = test_font.getmask(char).getbbox()
-                if char_bbox is None or char_bbox in missing_boxes:
-                    # Unsupported character spotted, fallback to Amiri
-                    font_identifier = amiri_fallback_path
-                    font_family = "Amiri"
-                    break
-        except Exception:
-            font_identifier = amiri_fallback_path
-            font_family = "Amiri"
+        # A font without a glyph for a character draws an empty box, so the
+        # font is swapped for one that has them all before anything is drawn.
+        font_identifier = self._font_that_covers(font_identifier, text)
 
         if fit_to_width:
             self.draw_text_fit_to_width(draw, text, font_identifier, text_color, image.size, enable_shadow)
@@ -1317,6 +1315,48 @@ class ImageTextEditorApp(QMainWindow):
             self.draw_text_at_position(draw, text, font_identifier, text_color, image.size, text_position, font_size, enable_shadow)
 
         return image
+
+    def _font_that_covers(self, font_identifier: str, text: str) -> str:
+        """A font file that can draw every character in the text.
+
+        The chosen font is kept when it has the glyphs. Otherwise the bundled
+        Amiri is tried, then the bundled Cairo, then any installed font that
+        has them all, and finally the font that is missing the fewest. This is
+        what stops Arabic from being drawn as a row of boxes when a Latin-only
+        font is picked, and it is decided from the font's character map rather
+        than from the shape of a drawn box.
+        """
+        fallback = self.font_paths.get("regular")
+        if not text or not font_identifier:
+            return font_identifier or fallback
+        try:
+            missing = glyphs.missing_characters(font_identifier, text)
+        except Exception:
+            return font_identifier
+        if not missing:
+            return font_identifier
+
+        candidates = [
+            fallback,
+            str(Path(FONTS_DIR) / "cairo" / "Cairo-Regular.ttf"),
+        ]
+        best = font_identifier
+        best_missing = len(missing)
+        for candidate in candidates:
+            if not candidate or not Path(candidate).exists():
+                continue
+            try:
+                candidate_missing = glyphs.missing_characters(candidate, text)
+            except Exception:
+                continue
+            if not candidate_missing:
+                return candidate
+            if len(candidate_missing) < best_missing:
+                best, best_missing = candidate, len(candidate_missing)
+        installed = fonts.find_covering(text)
+        if installed:
+            return installed
+        return best
 
     def draw_text_fit_to_width(self, draw: ImageDraw.ImageDraw, text: str, font_identifier: str, text_color: str, image_size: Tuple[int, int], enable_shadow: bool = False) -> None:
         img_width, img_height = image_size
