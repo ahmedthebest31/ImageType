@@ -2,6 +2,7 @@ import re
 import sys
 import json
 import shutil
+import threading
 from pathlib import Path
 from PySide6.QtWidgets import (
     QApplication, QMainWindow, QWidget, QGridLayout, QLabel,
@@ -306,40 +307,73 @@ class AccessiblePlainTextEdit(QPlainTextEdit):
             super().keyPressEvent(event)
 
 class ImageProcessorThread(QThread):
+    """Renders one image at a time, off the window's thread.
+
+    The window never waits for it. A newer request replaces an older one that
+    has not started yet, and a render that is already running is asked to stop
+    and its result thrown away, so typing stays responsive while a preview is
+    being drawn.
+    """
+
     finished_image = Signal(object, object, str)
 
     def __init__(self, parent: Optional[QObject] = None) -> None:
         super().__init__(parent)
-        self.params: Dict[str, Any] = {}
-        self.action: str = "preview"
-        self.is_cancelled: bool = False
+        self._lock = threading.Lock()
+        self._pending: Optional[Tuple[Dict[str, Any], str]] = None
+        self._cancel = threading.Event()
 
-    def setup(self, params: Dict[str, Any], action: str = "preview") -> None:
-        self.params = params
-        self.action = action
-        self.is_cancelled = False
+    # -- the window's side ---------------------------------------------------
+    def request(self, params: Dict[str, Any], action: str = "preview") -> None:
+        """Hand over the next job; it replaces anything not started yet."""
+        with self._lock:
+            self._pending = (dict(params), action)
+        self._cancel.set()
 
+    def has_pending(self) -> bool:
+        with self._lock:
+            return self._pending is not None
+
+    def cancel(self) -> None:
+        self._cancel.set()
+
+    def is_cancelled(self) -> bool:
+        return self._cancel.is_set()
+
+    def _take_request(self) -> Optional[Tuple[Dict[str, Any], str]]:
+        with self._lock:
+            item, self._pending = self._pending, None
+        return item
+
+    # -- the worker's side ---------------------------------------------------
     def run(self) -> None:
-        processor = self.params.pop("processor", None)
-        if not processor:
-            return
-
-        try:
-            image = processor.create_image(**self.params)
-            if self.is_cancelled:
+        while True:
+            item = self._take_request()
+            if item is None:
                 return
-
+            params, action = item
+            self._cancel.clear()
+            processor = params.pop("processor", None)
+            if processor is None:
+                continue
+            try:
+                image = processor.create_image(**params)
+            except Exception as error:  # never let a traceback reach the window
+                processor.report_render_failure(error)
+                continue
+            if self.is_cancelled():
+                continue
             qimage: Optional[QImage] = None
             if image:
                 qim = ImageQt(image)
                 qimage = qim.copy()
-            
-            if not self.is_cancelled:
-                self.finished_image.emit(image, qimage, self.action)
-        except Exception as e:
-            print(f"Error in image processing thread: {e}")
+            if not self.is_cancelled():
+                self.finished_image.emit(image, qimage, action)
+
 
 class ImageTextEditorApp(QMainWindow):
+    render_failed = Signal(str)
+
     def __init__(self, check_updates: bool = True) -> None:
         super().__init__()
         self.loaded_image: Optional[Image.Image] = None
@@ -354,8 +388,15 @@ class ImageTextEditorApp(QMainWindow):
             "quran": str(Path(FONTS_DIR) / "Amiri" / "AmiriQuran.ttf")
         }
 
+        self._closing = False
         self.processing_thread = ImageProcessorThread(self)
         self.processing_thread.finished_image.connect(self.on_image_processed)
+        self.processing_thread.finished.connect(self._on_thread_finished)
+        self.render_failed.connect(self.on_render_failed)
+        self.preview_timer = QTimer(self)
+        self.preview_timer.setSingleShot(True)
+        self.preview_timer.setInterval(120)
+        self.preview_timer.timeout.connect(lambda: self._dispatch_thread("preview"))
 
         global CURRENT_LANG
         config = load_config()
@@ -913,18 +954,33 @@ class ImageTextEditorApp(QMainWindow):
         }
 
     def _dispatch_thread(self, action: str = "preview") -> None:
-        if self.processing_thread.isRunning():
-            self.processing_thread.is_cancelled = True
-            self.processing_thread.wait()
-
+        """Ask for a render without ever blocking the window."""
         params = self.get_current_params()
         params["for_preview"] = (action == "preview")
         params["processor"] = self
-        self.processing_thread.setup(params, action)
-        self.processing_thread.start()
+        self.processing_thread.request(params, action)
+        if not self.processing_thread.isRunning():
+            self.processing_thread.start()
+
+    def _on_thread_finished(self) -> None:
+        """A request that arrived while the worker was stopping still runs."""
+        if self.processing_thread.has_pending() and not self._closing:
+            self.processing_thread.start()
+
+    def report_render_failure(self, error: BaseException) -> None:
+        """A render that raised is reported instead of vanishing."""
+        message = f"{type(error).__name__}: {error}"
+        try:
+            self.render_failed.emit(message)
+        except Exception:
+            print(f"[Error] {message}")
+
+    def on_render_failed(self, message: str) -> None:
+        """A failed render says so once; it must not spam a dialog per keystroke."""
+        print(f"[Error] Could not draw the preview: {message}")
 
     def on_image_processed(self, image: Image.Image, qimage: QImage, action: str) -> None:
-        if not image or not qimage:
+        if self._closing or not image or not qimage:
             return
 
         self.generated_image = image
@@ -944,7 +1000,8 @@ class ImageTextEditorApp(QMainWindow):
                 QMessageBox.information(self, tr("dialog_title_success"), tr("msg_image_copied"))
 
     def update_preview_live(self, *args: Any, **kwargs: Any) -> None:
-        self._dispatch_thread("preview")
+        """Coalesce a burst of changes into one render."""
+        self.preview_timer.start()
 
     def generate_and_save_image(self) -> None:
         if not self.text_input.toPlainText():
@@ -1148,6 +1205,20 @@ class ImageTextEditorApp(QMainWindow):
                                 
         draw.multiline_text((x, y), reshaped_text, font=font, fill=text_color,
                             anchor=anchor, align=h_align, stroke_width=2, stroke_fill=stroke_color)
+
+    def closeEvent(self, event) -> None:
+        """Stop the render thread before the window goes away.
+
+        A QThread destroyed while it is running aborts the process, which is
+        what closing during a preview used to do.
+        """
+        self._closing = True
+        self.preview_timer.stop()
+        self.processing_thread.cancel()
+        if not self.processing_thread.wait(3000):
+            self.processing_thread.terminate()
+            self.processing_thread.wait(1000)
+        super().closeEvent(event)
 
     def save_image(self, image: Image.Image) -> None:
         save_path, selected_filter = QFileDialog.getSaveFileName(self, tr("generate_and_save_button"), "generated_image.png", tr("file_dialog_filter"))

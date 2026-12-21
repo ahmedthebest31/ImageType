@@ -12,6 +12,7 @@ from __future__ import annotations
 import json
 import os
 import sys
+import threading
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -162,6 +163,7 @@ def _save_cache(stamp: str, faces: list[FontFace]) -> None:
 
 
 _CACHE: list[FontFace] | None = None
+_CACHE_LOCK = threading.Lock()
 
 
 def scan(use_cache: bool = True) -> list[FontFace]:
@@ -169,22 +171,25 @@ def scan(use_cache: bool = True) -> list[FontFace]:
     global _CACHE
     if _CACHE is not None:
         return _CACHE
-    paths = _files(font_directories())
-    stamp = _stamp(paths)
-    if use_cache:
-        cached = _load_cache(stamp)
-        if cached is not None:
-            _CACHE = cached
+    with _CACHE_LOCK:
+        if _CACHE is not None:
             return _CACHE
-    faces = []
-    for path in paths:
-        face = _read_face(path)
-        if face is not None:
-            faces.append(face)
-    _CACHE = faces
-    if use_cache:
-        _save_cache(stamp, faces)
-    return _CACHE
+        paths = _files(font_directories())
+        stamp = _stamp(paths)
+        if use_cache:
+            cached = _load_cache(stamp)
+            if cached is not None:
+                _CACHE = cached
+                return _CACHE
+        faces = []
+        for path in paths:
+            face = _read_face(path)
+            if face is not None:
+                faces.append(face)
+        _CACHE = faces
+        if use_cache:
+            _save_cache(stamp, faces)
+        return _CACHE
 
 
 def reset_cache() -> None:
