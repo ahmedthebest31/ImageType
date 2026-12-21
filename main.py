@@ -356,6 +356,14 @@ def migrate_template(template_data: Dict[str, Any]) -> Dict[str, Any]:
         except (TypeError, ValueError):
             migrated.pop("image_dimensions", None)
 
+    # Quality used to be 95/80/65; the Android app uses 100/80/60 and the two
+    # products should write the same file for the same choice.
+    quality = migrated.get("image_quality")
+    if quality == 95:
+        migrated["image_quality"] = 100
+    elif quality == 65:
+        migrated["image_quality"] = 60
+
     if not migrated.get("font_style"):
         if migrated.get("quran"):
             migrated["font_style"] = "quran"
@@ -689,6 +697,7 @@ class ImageTextEditorApp(QMainWindow):
             ),
             "fit_to_width": self.fit_to_width_checkbox.isChecked(),
             "enable_shadow": self.enable_shadow_checkbox.isChecked(),
+            "enable_outline": self.enable_outline_checkbox.isChecked(),
             "text_position": self.text_position_combo.currentData(),
             "image_quality": self.image_quality_combo.currentData(),
             "image_path": self.current_image_path if self.loaded_image else "",
@@ -783,6 +792,7 @@ class ImageTextEditorApp(QMainWindow):
             else:
                 self._set_combo_by_data(self.image_dimensions_combo, template_data.get("image_dimensions"))
             self.enable_shadow_checkbox.setChecked(template_data.get("enable_shadow", False))
+            self.enable_outline_checkbox.setChecked(template_data.get("enable_outline", True))
             self._set_combo_by_data(self.text_position_combo, template_data.get("text_position"))
 
             image_path = template_data.get("image_path")
@@ -942,6 +952,9 @@ class ImageTextEditorApp(QMainWindow):
         self.form_layout.addRow(self.fit_to_width_checkbox)
         self.enable_shadow_checkbox = QCheckBox()
         self.form_layout.addRow(self.enable_shadow_checkbox)
+        self.enable_outline_checkbox = QCheckBox()
+        self.enable_outline_checkbox.setChecked(True)
+        self.form_layout.addRow(self.enable_outline_checkbox)
 
         # The canvas.
         self.image_dimensions_label = QLabel()
@@ -1023,6 +1036,7 @@ class ImageTextEditorApp(QMainWindow):
         self.font_style_combo.currentIndexChanged.connect(self.update_preview_live)
         self.text_color_combo.currentIndexChanged.connect(self.update_preview_live)
         self.enable_shadow_checkbox.toggled.connect(self.update_preview_live)
+        self.enable_outline_checkbox.toggled.connect(self.update_preview_live)
         self.text_position_combo.currentIndexChanged.connect(self.update_preview_live)
         self.image_dimensions_combo.currentIndexChanged.connect(self.update_preview_live)
         self.background_type_combo.currentIndexChanged.connect(self.update_background_options)
@@ -1047,6 +1061,8 @@ class ImageTextEditorApp(QMainWindow):
         self.image_quality_label.setText(tr("image_quality_combo_label"))
         self.enable_shadow_checkbox.setText(tr("enable_shadow_checkbox"))
         self.enable_shadow_checkbox.setAccessibleName(tr("enable_shadow_checkbox"))
+        self.enable_outline_checkbox.setText(tr("enable_outline_checkbox"))
+        self.enable_outline_checkbox.setAccessibleName(tr("enable_outline_checkbox"))
 
         self._populate_font_style_combo()
         self._populate_font_family_combo()
@@ -1076,7 +1092,7 @@ class ImageTextEditorApp(QMainWindow):
         )
 
         self._populate_combo(self.image_quality_combo, tr("image_quality_combo_label"), {
-            95: "image_quality_high", 80: "image_quality_medium", 65: "image_quality_low"
+            100: "image_quality_high", 80: "image_quality_medium", 60: "image_quality_low"
         })
 
         self.copy_button.setText(tr("copy_button"))
@@ -1228,6 +1244,7 @@ class ImageTextEditorApp(QMainWindow):
             "text_color": self.text_color_combo.currentData(),
             "fit_to_width": self.fit_to_width_checkbox.isChecked(),
             "enable_shadow": self.enable_shadow_checkbox.isChecked(),
+            "enable_outline": self.enable_outline_checkbox.isChecked(),
             "text_position": self.text_position_combo.currentData(),
             "font_size": self.font_size_spinbox.value() * 5
         }
@@ -1338,7 +1355,7 @@ class ImageTextEditorApp(QMainWindow):
             return
         self._dispatch_thread("copy")
 
-    def create_image(self, text: str, background_type: str, img_dims: Tuple[int, int], bg_color: str, loaded_image: Optional[Image.Image], font_family: str, font_style: str, text_color: str, fit_to_width: bool, text_position: str, font_size: int = 120, for_preview: bool = False, enable_shadow: bool = False) -> Optional[Image.Image]:
+    def create_image(self, text: str, background_type: str, img_dims: Tuple[int, int], bg_color: str, loaded_image: Optional[Image.Image], font_family: str, font_style: str, text_color: str, fit_to_width: bool, text_position: str, font_size: int = 120, for_preview: bool = False, enable_shadow: bool = False, enable_outline: bool = True) -> Optional[Image.Image]:
         if not text and not for_preview:
             return None
 
@@ -1357,10 +1374,10 @@ class ImageTextEditorApp(QMainWindow):
             base_image = Image.new("RGBA", img_dims, (255, 255, 255, 0))
 
         if text:
-            return self.add_text_to_image(base_image, text, font_family, font_style, text_color, fit_to_width, text_position, font_size, enable_shadow)
+            return self.add_text_to_image(base_image, text, font_family, font_style, text_color, fit_to_width, text_position, font_size, enable_shadow, enable_outline)
         return base_image
 
-    def add_text_to_image(self, image: Image.Image, text: str, font_family: str, font_style: str, text_color: str, fit_to_width: bool, text_position: str, font_size: int, enable_shadow: bool) -> Image.Image:
+    def add_text_to_image(self, image: Image.Image, text: str, font_family: str, font_style: str, text_color: str, fit_to_width: bool, text_position: str, font_size: int, enable_shadow: bool, enable_outline: bool = True) -> Image.Image:
         amiri_fallback_path = self.font_paths.get("regular")
 
         font_identifier = None
@@ -1381,9 +1398,9 @@ class ImageTextEditorApp(QMainWindow):
         font_identifier = self._font_that_covers(font_identifier, text)
 
         if fit_to_width:
-            self.draw_text_fit_to_width(draw, text, font_identifier, text_color, image.size, enable_shadow)
+            self.draw_text_fit_to_width(draw, text, font_identifier, text_color, image.size, enable_shadow, enable_outline)
         else:
-            self.draw_text_at_position(draw, text, font_identifier, text_color, image.size, text_position, font_size, enable_shadow)
+            self.draw_text_at_position(draw, text, font_identifier, text_color, image.size, text_position, font_size, enable_shadow, enable_outline)
 
         return image
 
@@ -1429,7 +1446,7 @@ class ImageTextEditorApp(QMainWindow):
             return installed
         return best
 
-    def draw_text_fit_to_width(self, draw: ImageDraw.ImageDraw, text: str, font_identifier: str, text_color: str, image_size: Tuple[int, int], enable_shadow: bool = False) -> None:
+    def draw_text_fit_to_width(self, draw: ImageDraw.ImageDraw, text: str, font_identifier: str, text_color: str, image_size: Tuple[int, int], enable_shadow: bool = False, enable_outline: bool = True) -> None:
         img_width, img_height = image_size
         margin = int(img_width * 0.05)
         target_width = img_width - (2 * margin)
@@ -1469,6 +1486,8 @@ class ImageTextEditorApp(QMainWindow):
         # light colour, light on a dark one, which is what the Android app does.
         fill_color = color_value(text_color)
         stroke_color = "#000000" if is_light_color(text_color) else "#FFFFFF"
+        # The phone offers the outline as a choice, so the desktop does too.
+        outline_width = 2 if enable_outline else 0
         
         if enable_shadow:
             shadow_color = (0, 0, 0, 128) if is_light_color(text_color) else (255, 255, 255, 128)
@@ -1476,7 +1495,8 @@ class ImageTextEditorApp(QMainWindow):
                                 anchor="ma", align="center")
                                 
         draw.multiline_text((img_width/2, y), reshaped_text, font=font, fill=fill_color,
-                            anchor="ma", align="center", stroke_width=2, stroke_fill=stroke_color)
+                            anchor="ma", align="center", stroke_width=outline_width,
+                            stroke_fill=stroke_color)
 
     def wrap_text(self, draw: ImageDraw.ImageDraw, text: str, font: ImageFont.FreeTypeFont, max_width: int) -> str:
         lines = text.split('\n')
@@ -1497,7 +1517,7 @@ class ImageTextEditorApp(QMainWindow):
             wrapped_lines.append(current_line)
         return "\n".join(wrapped_lines)
 
-    def draw_text_at_position(self, draw: ImageDraw.ImageDraw, text: str, font_identifier: str, text_color: str, image_size: Tuple[int, int], position: str, font_size: int, enable_shadow: bool = False) -> None:
+    def draw_text_at_position(self, draw: ImageDraw.ImageDraw, text: str, font_identifier: str, text_color: str, image_size: Tuple[int, int], position: str, font_size: int, enable_shadow: bool = False, enable_outline: bool = True) -> None:
         margin = 20
         try:
             font = ImageFont.truetype(font_identifier, font_size)
@@ -1542,6 +1562,8 @@ class ImageTextEditorApp(QMainWindow):
         # light colour, light on a dark one, which is what the Android app does.
         fill_color = color_value(text_color)
         stroke_color = "#000000" if is_light_color(text_color) else "#FFFFFF"
+        # The phone offers the outline as a choice, so the desktop does too.
+        outline_width = 2 if enable_outline else 0
         
         if enable_shadow:
             shadow_color = (0, 0, 0, 128) if is_light_color(text_color) else (255, 255, 255, 128)
@@ -1549,7 +1571,8 @@ class ImageTextEditorApp(QMainWindow):
                                 anchor=anchor, align=h_align)
                                 
         draw.multiline_text((x, y), reshaped_text, font=font, fill=fill_color,
-                            anchor=anchor, align=h_align, stroke_width=2, stroke_fill=stroke_color)
+                            anchor=anchor, align=h_align, stroke_width=outline_width,
+                            stroke_fill=stroke_color)
 
     def closeEvent(self, event) -> None:
         """Stop the render thread before the window goes away.

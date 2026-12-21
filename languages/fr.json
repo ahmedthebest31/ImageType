@@ -163,6 +163,7 @@
     "image_dimensions_x_post": "Publication X (1600x900)",
     "image_dimensions_linkedin_post": "Publication LinkedIn (1200x627)",
     "text_label": "Texte",
+    "enable_outline_checkbox": "Contour du texte",
     "image_dimensions_standard_hd": "Standard HD (1280x720)",
     "image_dimensions_four_by_three": "4:3 (1024x768)",
     "image_dimensions_three_by_four": "3:4 (768x1024)",

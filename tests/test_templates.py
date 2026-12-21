@@ -30,7 +30,7 @@ def test_a_template_from_the_old_editor_is_translated():
     assert migrated["background_type"] == "solid"
     assert migrated["background_color"] == "lightblue"
     assert migrated["text_color"] == "white"
-    assert migrated["image_dimensions"] == (1200, 675)
+    assert migrated["image_dimensions"] == (1200, 675)  # the file's own value
     assert migrated["text_position"] == "top_center"
     assert migrated["font_style"] == "bold"
     assert "bold" not in migrated and "quran" not in migrated
@@ -101,7 +101,7 @@ def test_saving_and_applying_a_template_keeps_the_text_and_the_size(qapp):
     window = main.ImageTextEditorApp(check_updates=False)
     window.text_input.setPlainText("KEEP ME")
     window.font_size_spinbox.setValue(38)
-    window._set_combo_by_data(window.image_quality_combo, 65)
+    window._set_combo_by_data(window.image_quality_combo, 60)
     window._set_combo_by_data(window.image_dimensions_combo, (1080, 1080))
     window._set_combo_by_data(window.text_position_combo, "bottom_left")
 
@@ -113,7 +113,7 @@ def test_saving_and_applying_a_template_keeps_the_text_and_the_size(qapp):
 
     assert other.text_input.toPlainText() == "KEEP ME"
     assert other.font_size_spinbox.value() == 38
-    assert other.image_quality_combo.currentData() == 65
+    assert other.image_quality_combo.currentData() == 60
     assert other.image_dimensions_combo.currentData() == (1080, 1080)
     assert other.text_position_combo.currentData() == "bottom_left"
     window.close()
@@ -126,9 +126,10 @@ def test_every_shipped_template_can_be_applied(qapp):
         data = json.loads(path.read_text(encoding="utf-8"))
         window.apply_template(data)
         assert window.text_input.toPlainText(), path.name
-        assert window.image_dimensions_combo.currentData() == tuple(
-            data.get("image_dimensions", (1200, 675))
-        ), path.name
+        expected = main.size_dimensions(data.get("image_dimension", "")) or tuple(
+            data.get("image_dimensions", (1920, 1080))
+        )
+        assert window.image_dimensions_combo.currentData() == expected, path.name
     window.close()
 
 
