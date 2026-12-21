@@ -109,4 +109,7 @@ jobs:
 
       - name: Report the size
         shell: bash
-        run: du -sh dist/ImageType || true
+        run: |
+          du -sh dist/ImageType
+          cd dist && zip -qr ../build-check.zip ImageType
+          ls -lh ../build-check.zip
