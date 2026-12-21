@@ -136,5 +136,10 @@
     "msg_update_timeout": "GitHub non ha risposto in tempo.",
     "msg_update_network": "Impossibile raggiungere GitHub.",
     "msg_update_not_newer": "La versione pubblicata non è più recente della tua.",
-    "msg_translations_missing": "Non è stato possibile leggere i file di lingua da:\n{}\nL'interfaccia mostrerà i nomi interni. Reinstallare il programma li ripristina."
+    "msg_translations_missing": "Non è stato possibile leggere i file di lingua da:\n{}\nL'interfaccia mostrerà i nomi interni. Reinstallare il programma li ripristina.",
+    "status_label_name": "Stato",
+    "msg_preview_ready": "Anteprima pronta: {} per {} pixel.",
+    "msg_image_loaded": "Immagine caricata.",
+    "msg_template_applied": "Modello applicato.",
+    "msg_render_failed": "Impossibile disegnare l'anteprima: {}"
 }

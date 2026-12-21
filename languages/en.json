@@ -136,5 +136,10 @@
     "msg_update_timeout": "GitHub did not answer in time.",
     "msg_update_network": "Could not reach GitHub.",
     "msg_update_not_newer": "The published version is not newer than the one you have.",
-    "msg_translations_missing": "The language files could not be read from:\n{}\nThe interface will show its internal names. Reinstalling the program restores them."
+    "msg_translations_missing": "The language files could not be read from:\n{}\nThe interface will show its internal names. Reinstalling the program restores them.",
+    "status_label_name": "Status",
+    "msg_preview_ready": "Preview ready: {} by {} pixels.",
+    "msg_image_loaded": "Image loaded.",
+    "msg_template_applied": "Template applied.",
+    "msg_render_failed": "The preview could not be drawn: {}"
 }

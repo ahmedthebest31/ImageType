@@ -136,5 +136,10 @@
     "msg_update_timeout": "GitHub n'a pas répondu à temps.",
     "msg_update_network": "Impossible de joindre GitHub.",
     "msg_update_not_newer": "La version publiée n'est pas plus récente que la vôtre.",
-    "msg_translations_missing": "Les fichiers de langue n'ont pas pu être lus depuis :\n{}\nL'interface affichera ses noms internes. Réinstaller le programme les restaure."
+    "msg_translations_missing": "Les fichiers de langue n'ont pas pu être lus depuis :\n{}\nL'interface affichera ses noms internes. Réinstaller le programme les restaure.",
+    "status_label_name": "État",
+    "msg_preview_ready": "Aperçu prêt : {} par {} pixels.",
+    "msg_image_loaded": "Image chargée.",
+    "msg_template_applied": "Modèle appliqué.",
+    "msg_render_failed": "L'aperçu n'a pas pu être dessiné : {}"
 }

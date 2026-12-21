@@ -251,11 +251,24 @@ def migrate_template(template_data: Dict[str, Any]) -> Dict[str, Any]:
         migrated.pop(legacy_key, None)
     return migrated
 
+def is_rtl(language: str) -> bool:
+    return str(language or "").lower()[:2] in {"ar", "he", "fa", "ur"}
+
+
+def apply_layout_direction(app: QApplication, language: str) -> None:
+    """Mirror the whole window for a right-to-left language."""
+    wanted = (
+        Qt.LayoutDirection.RightToLeft if is_rtl(language) else Qt.LayoutDirection.LeftToRight
+    )
+    if app.layoutDirection() != wanted:
+        app.setLayoutDirection(wanted)
+
+
 class AboutDialog(QDialog):
     def __init__(self, parent: Optional[QWidget] = None) -> None:
         super().__init__(parent)
         self.setWindowTitle(tr("dialog_title_about"))
-        self.setFixedSize(400, 250)
+        self.setMinimumWidth(420)
         self.setAccessibleName(tr("dialog_title_about") + " Dialog")
 
         layout = QVBoxLayout(self)
@@ -403,6 +416,7 @@ class ImageTextEditorApp(QMainWindow):
         CURRENT_LANG = config.get("language", "en")
 
         self.apply_theme(config.get("theme", "dark_theme.qss"))
+        apply_layout_direction(QApplication.instance(), CURRENT_LANG)
 
         self.setWindowTitle(tr("app_title"))
         icon_path = Path(__file__).resolve().parent / "assets" / "icon_64.png"
@@ -644,6 +658,7 @@ class ImageTextEditorApp(QMainWindow):
                     QMessageBox.warning(self, tr("dialog_title_warning"), tr("msg_template_image_not_found"))
 
             self.update_preview_live()
+            self.announce(tr("msg_template_applied"))
 
         except Exception as e:
             QMessageBox.critical(self, tr("dialog_title_error"), tr("msg_apply_template_error", e))
@@ -785,6 +800,19 @@ class ImageTextEditorApp(QMainWindow):
         grid_layout.setColumnStretch(1, 1)
         grid_layout.setColumnStretch(2, 2)
 
+        # A line of text that says what just happened, for anyone who cannot see
+        # the preview change. It is announced, not only displayed.
+        self.status_label = QLabel()
+        self.status_label.setWordWrap(True)
+        self.status_label.setAccessibleName(tr("status_label_name"))
+        self.status_label.setFocusPolicy(Qt.FocusPolicy.NoFocus)
+        grid_layout.addWidget(self.status_label, 9, 0, 1, 3)
+
+        self.announce_timer = QTimer(self)
+        self.announce_timer.setSingleShot(True)
+        self.announce_timer.setInterval(700)
+        self.announce_timer.timeout.connect(self._announce_preview_ready)
+
     def connect_signals(self) -> None:
         self.text_input.textChanged.connect(self.update_preview_live)
         self.load_image_button.clicked.connect(self.load_image)
@@ -913,6 +941,7 @@ class ImageTextEditorApp(QMainWindow):
         config["language"] = lang_code
         save_config(config)
         load_translations()
+        apply_layout_direction(QApplication.instance(), lang_code)
         self.retranslate_ui()
         self.load_templates_to_menu()
         self.load_themes_to_menu()
@@ -924,6 +953,7 @@ class ImageTextEditorApp(QMainWindow):
                 self.loaded_image = Image.open(file_name)
                 self.current_image_path = file_name
                 self.update_preview_live()
+                self.announce(tr("msg_image_loaded"))
             except Exception as e:
                 QMessageBox.critical(self, tr("dialog_title_error"), tr("msg_could_not_load_image", e))
 
@@ -975,9 +1005,44 @@ class ImageTextEditorApp(QMainWindow):
         except Exception:
             print(f"[Error] {message}")
 
+    # -- talking to a screen reader -----------------------------------------
+    def announce(self, text: str) -> None:
+        """Say something without moving focus.
+
+        A QLabel whose text changes is not read out on its own, so the message
+        is also sent as an accessibility announcement where Qt supports one
+        (6.8 and later), and the label keeps it visible for anyone sighted.
+        """
+        if not text:
+            return
+        self.status_label.setText(text)
+        try:
+            from PySide6.QtGui import QAccessible, QAccessibleAnnouncementEvent
+
+            event = QAccessibleAnnouncementEvent(self, text)
+            try:
+                event.setPoliteness(QAccessible.AnnouncementPoliteness.Polite)
+            except Exception:
+                pass
+            QAccessible.updateAccessibility(event)
+        except Exception:
+            # Older Qt, or a platform without the event: the label still says it.
+            return
+
+    def _announce_preview_ready(self) -> None:
+        image = self.generated_image
+        if image is None:
+            return
+        self.announce(tr("msg_preview_ready", image.size[0], image.size[1]))
+
+    def _schedule_preview_announcement(self) -> None:
+        """Wait until the edits stop before saying the preview is ready."""
+        self.announce_timer.start()
+
     def on_render_failed(self, message: str) -> None:
         """A failed render says so once; it must not spam a dialog per keystroke."""
         print(f"[Error] Could not draw the preview: {message}")
+        self.announce(tr("msg_render_failed", message))
 
     def on_image_processed(self, image: Image.Image, qimage: QImage, action: str) -> None:
         if self._closing or not image or not qimage:
@@ -996,8 +1061,11 @@ class ImageTextEditorApp(QMainWindow):
         elif action == "copy":
             clipboard = QGuiApplication.clipboard()
             clipboard.setImage(qimage)
+            self.announce(tr("msg_image_copied"))
             if not self.generated_image.mode == 'RGBA' or self.background_type_combo.currentData() != "transparent":
                 QMessageBox.information(self, tr("dialog_title_success"), tr("msg_image_copied"))
+        else:
+            self._schedule_preview_announcement()
 
     def update_preview_live(self, *args: Any, **kwargs: Any) -> None:
         """Coalesce a burst of changes into one render."""
@@ -1237,8 +1305,10 @@ class ImageTextEditorApp(QMainWindow):
                 else: # For PNG and others
                     image.save(save_path, quality=quality)
 
+                self.announce(tr("msg_image_saved", save_path))
                 QMessageBox.information(self, tr("dialog_title_success"), tr("msg_image_saved", save_path))
             except Exception as e:
+                self.announce(tr("msg_could_not_save_image", e))
                 QMessageBox.critical(self, tr("dialog_title_error"), tr("msg_could_not_save_image", e))
 
 def main() -> None:

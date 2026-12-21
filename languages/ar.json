@@ -136,5 +136,10 @@
     "msg_update_timeout": "لم يستجب GitHub في الوقت المحدد.",
     "msg_update_network": "تعذر الوصول إلى GitHub.",
     "msg_update_not_newer": "الإصدار المنشور ليس أحدث من الإصدار الذي لديك.",
-    "msg_translations_missing": "تعذرت قراءة ملفات اللغة من:\n{}\nستظهر الواجهة بأسماء داخلية. إعادة تثبيت البرنامج تعيدها."
+    "msg_translations_missing": "تعذرت قراءة ملفات اللغة من:\n{}\nستظهر الواجهة بأسماء داخلية. إعادة تثبيت البرنامج تعيدها.",
+    "status_label_name": "الحالة",
+    "msg_preview_ready": "المعاينة جاهزة: {} في {} بكسل.",
+    "msg_image_loaded": "تم تحميل الصورة.",
+    "msg_template_applied": "تم تطبيق القالب.",
+    "msg_render_failed": "تعذر رسم المعاينة: {}"
 }

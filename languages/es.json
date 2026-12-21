@@ -136,5 +136,10 @@
     "msg_update_timeout": "GitHub no respondió a tiempo.",
     "msg_update_network": "No se pudo contactar con GitHub.",
     "msg_update_not_newer": "La versión publicada no es más reciente que la que tienes.",
-    "msg_translations_missing": "No se pudieron leer los archivos de idioma de:\n{}\nLa interfaz mostrará nombres internos. Reinstalar el programa los restaura."
+    "msg_translations_missing": "No se pudieron leer los archivos de idioma de:\n{}\nLa interfaz mostrará nombres internos. Reinstalar el programa los restaura.",
+    "status_label_name": "Estado",
+    "msg_preview_ready": "Vista previa lista: {} por {} píxeles.",
+    "msg_image_loaded": "Imagen cargada.",
+    "msg_template_applied": "Plantilla aplicada.",
+    "msg_render_failed": "No se pudo dibujar la vista previa: {}"
 }
