@@ -141,5 +141,13 @@
     "msg_preview_ready": "Vista previa lista: {} por {} píxeles.",
     "msg_image_loaded": "Imagen cargada.",
     "msg_template_applied": "Plantilla aplicada.",
-    "msg_render_failed": "No se pudo dibujar la vista previa: {}"
+    "msg_render_failed": "No se pudo dibujar la vista previa: {}",
+    "image_dimensions_facebook_post": "Publicación de Facebook (1200x630)",
+    "image_dimensions_facebook_story": "Historia de Facebook (1080x1920)",
+    "image_dimensions_instagram_post": "Publicación de Instagram (1080x1080)",
+    "image_dimensions_instagram_story": "Historia/Reels de Instagram (1080x1920)",
+    "image_dimensions_youtube_thumbnail": "Miniatura de YouTube (1280x720)",
+    "image_dimensions_youtube_shorts": "YouTube Shorts (1080x1920)",
+    "image_dimensions_x_post": "Publicación de X (1600x900)",
+    "image_dimensions_linkedin_post": "Publicación de LinkedIn (1200x627)"
 }

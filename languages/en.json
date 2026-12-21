@@ -141,5 +141,13 @@
     "msg_preview_ready": "Preview ready: {} by {} pixels.",
     "msg_image_loaded": "Image loaded.",
     "msg_template_applied": "Template applied.",
-    "msg_render_failed": "The preview could not be drawn: {}"
+    "msg_render_failed": "The preview could not be drawn: {}",
+    "image_dimensions_facebook_post": "Facebook Post (1200x630)",
+    "image_dimensions_facebook_story": "Facebook Story (1080x1920)",
+    "image_dimensions_instagram_post": "Instagram Post (1080x1080)",
+    "image_dimensions_instagram_story": "Instagram Story/Reels (1080x1920)",
+    "image_dimensions_youtube_thumbnail": "YouTube Thumbnail (1280x720)",
+    "image_dimensions_youtube_shorts": "YouTube Shorts (1080x1920)",
+    "image_dimensions_x_post": "X Post (1600x900)",
+    "image_dimensions_linkedin_post": "LinkedIn Post (1200x627)"
 }

@@ -130,3 +130,28 @@ def test_every_shipped_template_can_be_applied(qapp):
             data.get("image_dimensions", (1200, 675))
         ), path.name
     window.close()
+
+
+def test_a_size_is_restored_by_name_when_another_size_has_the_same_pixels(qapp):
+    """Three sizes are 1080x1920; the template has to bring back the right name."""
+    main.CURRENT_LANG = "en"
+    main.load_translations()
+    window = main.ImageTextEditorApp(check_updates=False)
+    window._set_combo_by_id(window.image_dimensions_combo, "instagram_story")
+    assert window.image_dimensions_combo.currentData() == (1080, 1920)
+    saved = window.current_template_data("story")
+
+    other = main.ImageTextEditorApp(check_updates=False)
+    other.apply_template(saved)
+
+    assert other.current_size_id() == "instagram_story"
+    assert other.image_dimensions_combo.currentText() == main.TRANSLATIONS["en"]["image_dimensions_instagram_story"]
+    window.close()
+    other.close()
+
+
+def test_a_template_that_only_stored_pixels_still_applies(qapp):
+    window = main.ImageTextEditorApp(check_updates=False)
+    window.apply_template({"name": "old", "text": "x", "image_dimensions": [1600, 900]})
+    assert window.image_dimensions_combo.currentData() == (1600, 900)
+    window.close()

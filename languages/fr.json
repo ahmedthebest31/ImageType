@@ -141,5 +141,13 @@
     "msg_preview_ready": "Aperçu prêt : {} par {} pixels.",
     "msg_image_loaded": "Image chargée.",
     "msg_template_applied": "Modèle appliqué.",
-    "msg_render_failed": "L'aperçu n'a pas pu être dessiné : {}"
+    "msg_render_failed": "L'aperçu n'a pas pu être dessiné : {}",
+    "image_dimensions_facebook_post": "Publication Facebook (1200x630)",
+    "image_dimensions_facebook_story": "Story Facebook (1080x1920)",
+    "image_dimensions_instagram_post": "Publication Instagram (1080x1080)",
+    "image_dimensions_instagram_story": "Story/Reels Instagram (1080x1920)",
+    "image_dimensions_youtube_thumbnail": "Miniature YouTube (1280x720)",
+    "image_dimensions_youtube_shorts": "YouTube Shorts (1080x1920)",
+    "image_dimensions_x_post": "Publication X (1600x900)",
+    "image_dimensions_linkedin_post": "Publication LinkedIn (1200x627)"
 }

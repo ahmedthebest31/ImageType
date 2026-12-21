@@ -210,6 +210,49 @@ LEGACY_TEMPLATE_VALUES = {
 }
 
 
+# Qt's currentData() defaults to UserRole, which is where the pixel size lives,
+# so the size id is stored one role further along.
+SIZE_ID_ROLE = Qt.ItemDataRole.UserRole + 1
+
+# The sizes the editor offers: the three the desktop has always had, then the
+# eight social sizes the Android app added in 1.3.0, with the same names and the
+# same pixel sizes, so the two products offer the same list. The id is what a
+# template stores; several sizes share a pixel size but not a name.
+IMAGE_SIZES: Tuple[Tuple[str, str, int, int], ...] = (
+    ("standard", "image_dimensions_standard", 1200, 675),
+    ("square", "image_dimensions_square", 1080, 1080),
+    ("portrait", "image_dimensions_portrait", 1080, 1920),
+    ("facebook_post", "image_dimensions_facebook_post", 1200, 630),
+    ("facebook_story", "image_dimensions_facebook_story", 1080, 1920),
+    ("instagram_post", "image_dimensions_instagram_post", 1080, 1080),
+    ("instagram_story", "image_dimensions_instagram_story", 1080, 1920),
+    ("youtube_thumbnail", "image_dimensions_youtube_thumbnail", 1280, 720),
+    ("youtube_shorts", "image_dimensions_youtube_shorts", 1080, 1920),
+    ("x_post", "image_dimensions_x_post", 1600, 900),
+    ("linkedin_post", "image_dimensions_linkedin_post", 1200, 627),
+)
+
+
+def size_dimensions(size_id: str) -> Optional[Tuple[int, int]]:
+    """The pixel size behind a size id, or None when the id is unknown."""
+    for known_id, _key, width, height in IMAGE_SIZES:
+        if known_id == size_id:
+            return (width, height)
+    return None
+
+
+def size_id_for_dimensions(dimensions: Any) -> Optional[str]:
+    """The first size id with these pixels, for templates that only stored the size."""
+    try:
+        wanted = tuple(int(value) for value in dimensions)
+    except (TypeError, ValueError):
+        return None
+    for known_id, _key, width, height in IMAGE_SIZES:
+        if (width, height) == wanted:
+            return known_id
+    return None
+
+
 def flatten_for_jpeg(image: Image.Image) -> Image.Image:
     """Put a transparent picture on white, because JPEG has no transparency."""
     if image.mode != "RGBA":
@@ -572,6 +615,7 @@ class ImageTextEditorApp(QMainWindow):
             "background_color": self.background_color_combo.currentData(),
             "text_color": self.text_color_combo.currentData(),
             "image_dimensions": self.image_dimensions_combo.currentData(),
+            "image_dimension": self.image_dimensions_combo.currentData(SIZE_ID_ROLE),
             "fit_to_width": self.fit_to_width_checkbox.isChecked(),
             "enable_shadow": self.enable_shadow_checkbox.isChecked(),
             "text_position": self.text_position_combo.currentData(),
@@ -663,7 +707,11 @@ class ImageTextEditorApp(QMainWindow):
             self._set_combo_by_data(self.background_type_combo, template_data.get("background_type"))
             self._set_combo_by_data(self.background_color_combo, template_data.get("background_color"))
             self._set_combo_by_data(self.text_color_combo, template_data.get("text_color"))
-            self._set_combo_by_data(self.image_dimensions_combo, template_data.get("image_dimensions"))
+            size_id = template_data.get("image_dimension")
+            if isinstance(size_id, str) and size_dimensions(size_id):
+                self._set_combo_by_id(self.image_dimensions_combo, size_id)
+            else:
+                self._set_combo_by_data(self.image_dimensions_combo, template_data.get("image_dimensions"))
             self.enable_shadow_checkbox.setChecked(template_data.get("enable_shadow", False))
             self._set_combo_by_data(self.text_position_combo, template_data.get("text_position"))
 
@@ -687,12 +735,24 @@ class ImageTextEditorApp(QMainWindow):
         """Select the item that carries this value.
 
         findData compares Qt variants, which never matches the tuples the
-        image-size combo stores, so the comparison is done here instead.
+        image-size combo stores, so the comparison is done here instead. A
+        string that matches an item's id selects that item too, which is how a
+        size whose pixels another size shares is restored exactly.
         """
         if data is None:
             return
         for index in range(combo.count()):
             if combo_values_equal(combo.itemData(index), data):
+                combo.setCurrentIndex(index)
+                return
+            if isinstance(data, str) and combo.itemData(index, SIZE_ID_ROLE) == data:
+                combo.setCurrentIndex(index)
+                return
+
+    def _set_combo_by_id(self, combo: QComboBox, item_id: str) -> None:
+        """Select the item whose id is this one."""
+        for index in range(combo.count()):
+            if combo.itemData(index, SIZE_ID_ROLE) == item_id:
                 combo.setCurrentIndex(index)
                 return
 
@@ -873,9 +933,7 @@ class ImageTextEditorApp(QMainWindow):
             "bottom_left": "text_position_bottom_left", "bottom_center": "text_position_bottom_center", "bottom_right": "text_position_bottom_right"
         })
 
-        self._populate_combo(self.image_dimensions_combo, tr("image_dimensions_combo_label"), {
-            (1200, 675): "image_dimensions_standard", (1080, 1080): "image_dimensions_square", (1080, 1920): "image_dimensions_portrait"
-        })
+        self._populate_size_combo()
 
         self._populate_combo(self.background_type_combo, tr("background_type_combo_label"), {
             "existing": "background_type_existing", "transparent": "background_type_transparent", "solid": "background_type_solid_color"
@@ -943,6 +1001,32 @@ class ImageTextEditorApp(QMainWindow):
         for data, key in items.items():
             combo.addItem(tr(key), data)
         self._set_combo_by_data(combo, current_data)
+
+    def _populate_size_combo(self) -> None:
+        """Fill the size combo, keeping the size that was selected.
+
+        The pixels are the item data, as they always were, so a template that
+        only stored the size still applies. The id rides along as a second
+        value, because three sizes are 1080x1920 and only the id says which of
+        them the user picked.
+        """
+        combo = self.image_dimensions_combo
+        current_id = combo.currentData(SIZE_ID_ROLE)
+        current_dimensions = combo.currentData()
+        combo.clear()
+        combo.setAccessibleName(tr("image_dimensions_combo_label"))
+        for size_id, key, width, height in IMAGE_SIZES:
+            combo.addItem(tr(key), (width, height))
+            combo.setItemData(combo.count() - 1, size_id, SIZE_ID_ROLE)
+        if isinstance(current_id, str) and size_dimensions(current_id):
+            self._set_combo_by_id(combo, current_id)
+        elif current_dimensions is not None:
+            self._set_combo_by_data(combo, current_dimensions)
+
+    def current_size_id(self) -> Optional[str]:
+        """The id of the size the user picked, or None when nothing is picked."""
+        size_id = self.image_dimensions_combo.currentData(SIZE_ID_ROLE)
+        return size_id if isinstance(size_id, str) else None
 
     def toggle_position_combo(self, *args: Any, **kwargs: Any) -> None:
         is_checked = self.fit_to_width_checkbox.isChecked()
