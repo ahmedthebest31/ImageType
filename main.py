@@ -253,6 +253,58 @@ def size_id_for_dimensions(dimensions: Any) -> Optional[str]:
     return None
 
 
+# The palette the Android app offers, with the same hex values, so a picture
+# made by either product looks the same. The names are the stored value: a
+# template keeps "lightblue", not "#90CAF9", so a colour can be renamed later.
+COLORS: Dict[str, str] = {
+    "white": "#FFFFFF",
+    "black": "#000000",
+    "red": "#E53935",
+    "blue": "#1E88E5",
+    "green": "#4CAF50",
+    "yellow": "#FFEB3B",
+    "orange": "#FB8C00",
+    "pink": "#E91E63",
+    "purple": "#8E24AA",
+    "gray": "#757575",
+    "cyan": "#00ACC1",
+    "magenta": "#D81B60",
+    "lightblue": "#90CAF9",
+    "lightgreen": "#A5D6A7",
+    "islamicgreen": "#009933",
+    "emeraldgreen": "#1B8A5A",
+    "royalnavy": "#1A3A6B",
+    "deepburgundy": "#7A1F3D",
+    "warmgold": "#D4A017",
+    "softivory": "#F5F0E1",
+    "charcoalslate": "#374151",
+    "coral": "#FF6F61",
+    "skyblue": "#4FC3F7",
+}
+
+# The colours light enough to need a dark outline and a dark shadow to stay
+# readable, the same set the Android app marks as light.
+LIGHT_COLORS = frozenset({
+    "white", "yellow", "pink", "cyan", "lightblue", "lightgreen",
+    "islamicgreen", "warmgold", "softivory", "coral", "skyblue",
+})
+
+
+def color_value(name: Any) -> str:
+    """The colour to draw with.
+
+    A known name becomes its hex value; anything else is handed to Pillow as it
+    is, so a template written by an older build still draws.
+    """
+    if not isinstance(name, str) or not name.strip():
+        return "#FFFFFF"
+    return COLORS.get(name.strip().lower(), name)
+
+
+def is_light_color(name: Any) -> bool:
+    return isinstance(name, str) and name.strip().lower() in LIGHT_COLORS
+
+
 def flatten_for_jpeg(image: Image.Image) -> Image.Image:
     """Put a transparent picture on white, because JPEG has no transparency."""
     if image.mode != "RGBA":
@@ -615,7 +667,9 @@ class ImageTextEditorApp(QMainWindow):
             "background_color": self.background_color_combo.currentData(),
             "text_color": self.text_color_combo.currentData(),
             "image_dimensions": self.image_dimensions_combo.currentData(),
-            "image_dimension": self.image_dimensions_combo.currentData(SIZE_ID_ROLE),
+            "image_dimension": self.image_dimensions_combo.currentData(
+                SIZE_ID_ROLE
+            ),
             "fit_to_width": self.fit_to_width_checkbox.isChecked(),
             "enable_shadow": self.enable_shadow_checkbox.isChecked(),
             "text_position": self.text_position_combo.currentData(),
@@ -922,10 +976,11 @@ class ImageTextEditorApp(QMainWindow):
         self._populate_font_style_combo()
         self._populate_font_family_combo()
 
-        self._populate_combo(self.text_color_combo, tr("text_color_combo_label"), {
-            "black": "color_black", "white": "color_white", "red": "color_red", "blue": "color_blue",
-            "green": "color_green", "yellow": "color_yellow", "orange": "color_orange", "pink": "color_pink"
-        })
+        self._populate_combo(
+            self.text_color_combo,
+            tr("text_color_combo_label"),
+            {name: f"color_{name}" for name in COLORS},
+        )
 
         self._populate_combo(self.text_position_combo, tr("text_position_combo_label"), {
             "top_left": "text_position_top_left", "top_center": "text_position_top_center", "top_right": "text_position_top_right",
@@ -939,10 +994,11 @@ class ImageTextEditorApp(QMainWindow):
             "existing": "background_type_existing", "transparent": "background_type_transparent", "solid": "background_type_solid_color"
         })
 
-        self._populate_combo(self.background_color_combo, tr("background_color_label"), {
-            "white": "color_white", "black": "color_black", "gray": "color_gray", "blue": "color_blue", "lightblue": "color_lightblue",
-            "green": "color_green", "lightgreen": "color_lightgreen", "yellow": "color_yellow", "red": "color_red", "orange": "color_orange", "pink": "color_pink"
-        })
+        self._populate_combo(
+            self.background_color_combo,
+            tr("background_color_label"),
+            {name: f"color_{name}" for name in COLORS},
+        )
 
         self._populate_combo(self.image_quality_combo, tr("image_quality_combo_label"), {
             95: "image_quality_high", 80: "image_quality_medium", 65: "image_quality_low"
@@ -1207,7 +1263,7 @@ class ImageTextEditorApp(QMainWindow):
             else:
                 return None
         elif background_type == "solid":
-            base_image = Image.new("RGB", img_dims, color=bg_color)
+            base_image = Image.new("RGB", img_dims, color=color_value(bg_color))
         else: # Transparent
             base_image = Image.new("RGBA", img_dims, (255, 255, 255, 0))
 
@@ -1298,14 +1354,17 @@ class ImageTextEditorApp(QMainWindow):
         text_height = draw.multiline_textbbox((0,0), reshaped_text, font=font, align="center")[3]
 
         y = (img_height - text_height) / 2
-        stroke_color = "black" if text_color != "black" else "white"
+        # The outline and the shadow go the other way from the text: dark on a
+        # light colour, light on a dark one, which is what the Android app does.
+        fill_color = color_value(text_color)
+        stroke_color = "#000000" if is_light_color(text_color) else "#FFFFFF"
         
         if enable_shadow:
-            shadow_color = (0, 0, 0, 128) if text_color in ["white", "yellow", "pink", "lightgreen", "lightblue"] else (255, 255, 255, 128)
+            shadow_color = (0, 0, 0, 128) if is_light_color(text_color) else (255, 255, 255, 128)
             draw.multiline_text((img_width/2 + 2, y + 2), reshaped_text, font=font, fill=shadow_color,
                                 anchor="ma", align="center")
                                 
-        draw.multiline_text((img_width/2, y), reshaped_text, font=font, fill=text_color,
+        draw.multiline_text((img_width/2, y), reshaped_text, font=font, fill=fill_color,
                             anchor="ma", align="center", stroke_width=2, stroke_fill=stroke_color)
 
     def wrap_text(self, draw: ImageDraw.ImageDraw, text: str, font: ImageFont.FreeTypeFont, max_width: int) -> str:
@@ -1368,14 +1427,17 @@ class ImageTextEditorApp(QMainWindow):
             x = image_size[0] / 2
 
         anchor = anchor_h + anchor_v
-        stroke_color = "black" if text_color != "black" else "white"
+        # The outline and the shadow go the other way from the text: dark on a
+        # light colour, light on a dark one, which is what the Android app does.
+        fill_color = color_value(text_color)
+        stroke_color = "#000000" if is_light_color(text_color) else "#FFFFFF"
         
         if enable_shadow:
-            shadow_color = (0, 0, 0, 128) if text_color in ["white", "yellow", "pink", "lightgreen", "lightblue"] else (255, 255, 255, 128)
+            shadow_color = (0, 0, 0, 128) if is_light_color(text_color) else (255, 255, 255, 128)
             draw.multiline_text((x + 2, y + 2), reshaped_text, font=font, fill=shadow_color,
                                 anchor=anchor, align=h_align)
                                 
-        draw.multiline_text((x, y), reshaped_text, font=font, fill=text_color,
+        draw.multiline_text((x, y), reshaped_text, font=font, fill=fill_color,
                             anchor=anchor, align=h_align, stroke_width=2, stroke_fill=stroke_color)
 
     def closeEvent(self, event) -> None:
