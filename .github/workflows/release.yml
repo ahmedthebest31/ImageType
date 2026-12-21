@@ -53,14 +53,14 @@ jobs:
         run: uv sync
 
       - name: Build Windows Executable
-        run: uv run pyinstaller --noconfirm --onefile --windowed --name="ImageType" --icon="assets/icon_64.ico" main.py
+        run: uv run pyinstaller --noconfirm imagetype.spec
 
       - name: Smoke test the built program
         env:
           QT_QPA_PLATFORM: offscreen
         shell: pwsh
         run: |
-          $output = & dist\ImageType.exe --smoke-test 2>&1 | Out-String
+          $output = & dist\ImageType\ImageType.exe --smoke-test 2>&1 | Out-String
           Write-Host $output
           if ($output -notmatch "smoke-test: window shown") { exit 1 }
 
@@ -70,9 +70,11 @@ jobs:
       - name: Assemble Windows Portable
         shell: pwsh
         run: |
-          New-Item -ItemType Directory -Force -Path "Portable\data"
-          Copy-Item -Path "dist\ImageType.exe" -Destination "Portable\"
-          Copy-Item -Path "languages", "themes", "fonts", "templates" -Destination "Portable\data\" -Recurse -ErrorAction SilentlyContinue
+          # The build is a folder; the portable zip is that folder plus the
+          # editable assets beside the executable.
+          Copy-Item -Path "dist\ImageType" -Destination "Portable" -Recurse
+          New-Item -ItemType Directory -Force -Path "Portable\data" | Out-Null
+          Copy-Item -Path "languages", "themes", "fonts", "templates" -Destination "Portable\data\" -Recurse
           Compress-Archive -Path "Portable\*" -DestinationPath "ImageType-win-x64-Portable.zip" -Force
 
       - name: Generate SHA256 Checksums
@@ -112,19 +114,20 @@ jobs:
         run: uv sync
 
       - name: Build Linux Executable
-        run: xvfb-run uv run pyinstaller --noconfirm --onefile --windowed --name="ImageType" --icon="assets/icon_64.png" main.py
+        run: xvfb-run uv run pyinstaller --noconfirm imagetype.spec
 
       - name: Smoke test the artifact
         run: |
-          xvfb-run -a ./dist/ImageType --smoke-test | tee smoke.log
+          xvfb-run -a ./dist/ImageType/ImageType --smoke-test | tee smoke.log
           grep -q "smoke-test: window shown" smoke.log
 
       - name: Assemble Linux Portable
         shell: bash
         run: |
-          mkdir -p Portable/data
-          cp dist/ImageType Portable/
-          cp -r languages themes fonts templates Portable/data/
+          mkdir -p Portable
+          cp -r dist/ImageType Portable/ImageType
+          mkdir -p Portable/ImageType/data
+          cp -r languages themes fonts templates Portable/ImageType/data/
           cd Portable
           zip -r ../ImageType-linux-x64.zip .
 
@@ -158,7 +161,7 @@ jobs:
         run: uv sync
 
       - name: Build macOS App Bundle
-        run: uv run pyinstaller --noconfirm --onefile --windowed --name="ImageType" --icon="assets/icon_64.png" main.py
+        run: uv run pyinstaller --noconfirm imagetype.spec
 
       - name: Smoke test the app bundle
         run: |

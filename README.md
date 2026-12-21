@@ -39,7 +39,11 @@ Go to the **[📥 Latest Releases Page](https://github.com/ahmedthebest31/ImageT
 ### 2. 🧳 Portable Version
 - 📦 Download the portable compressed archive file.
 - 📂 Extract the directory anywhere on your computer or USB drive.
-- 📁 To use your custom assets in portable mode, ensure your asset folders are placed inside a folder named `data` right next to the main `ImageType.exe` file.
+- 📁 The archive already holds the program folder with a `data` folder beside the executable. Edit the files in `data` to change languages, themes, fonts or templates; a portable copy keeps its settings there and never writes to your Documents folder.
+
+### 3. 🐧 Linux and 🍎 macOS
+- 🐧 The Linux build is produced on Ubuntu 22.04, so it runs on any distribution with glibc 2.35 or newer (Ubuntu 22.04+, Debian 12+, Fedora 36+). Unzip the archive, keep the folder together, and run `ImageType/ImageType`.
+- 🍎 The macOS builds are not signed, so the first launch is refused with "ImageType is damaged". Clear the quarantine flag once: `xattr -dr com.apple.quarantine ImageType.app`
 
 ---
 
@@ -51,7 +55,8 @@ This project uses **uv** for blazing-fast, reliable Python dependency and virtua
 2. 📂 Navigate to the project directory: `cd ImageType`
 3. 🔄 Install dependencies and sync the virtual environment: `uv sync`
 4. 🚀 Run the application in development mode: `uv run main.py`
-5. 🏗️ Build the standalone production executable using PyInstaller: `uv run pyinstaller --noconfirm --onefile --windowed --name="ImageType" --icon="assets/icon_64.ico" main.py`
+5. 🏗️ Build the production folder with PyInstaller: `uv run pyinstaller --noconfirm imagetype.spec`. The result is `dist/ImageType/`, which is what the installer and the portable zip ship.
+6. ✅ Run the tests: `uv run pytest -q`, and `uv run python main.py --smoke-test` to prove the window starts.
 
 ---
 

@@ -1,0 +1,130 @@
+# -*- mode: python ; coding: utf-8 -*-
+"""One folder, not one file.
+
+A onefile build unpacks itself into a temporary folder on every launch, which
+makes the window slow to appear and leaves nothing on disk to look at when
+something goes wrong. The folder is what the installer copies and what the
+portable zip holds.
+"""
+
+import sys
+from pathlib import Path
+
+# The version comes from the one file that holds it, so the bundle cannot
+# disagree with the installer or the update manifest.
+sys.path.insert(0, SPECPATH)
+from version import APP_VERSION  # noqa: E402
+
+is_windows = sys.platform == "win32"
+is_macos = sys.platform == "darwin"
+
+a = Analysis(
+    ['main.py'],
+    pathex=[],
+    binaries=[],
+    datas=[
+        ('languages/*.json', 'languages'),
+        ('themes/*.qss', 'themes'),
+        ('fonts/Amiri/*.ttf', 'fonts/Amiri'),
+        ('fonts/cairo/*.ttf', 'fonts/cairo'),
+        ('templates/*.json', 'templates'),
+        ('assets/icon_64.png', 'assets'),
+    ],
+    hiddenimports=[],
+    hookspath=[],
+    hooksconfig={},
+    runtime_hooks=[],
+    excludes=[
+        # Never reached by this program: it is a window and a picture editor,
+        # with no test runner, no network server and no REPL.
+        'tkinter', 'turtle', 'turtledemo', 'idlelib', 'curses',
+        'unittest', 'doctest', 'pydoc', 'pdb', 'bdb', 'profile', 'pstats',
+        'xmlrpc', 'lib2to3', 'distutils', 'setuptools', 'pip', 'ensurepip',
+        'test', 'sqlite3', 'dbm', 'mailbox', 'smtpd', 'smtplib',
+    ],
+    noarchive=False,
+    optimize=0,
+)
+# Prune what the program never loads: Qt ships translations for every language
+# and plugins for features this app does not use. The app carries its own five
+# language files, so no .qm file is ever read, and it has no database, no
+# multimedia framework, no printing and no QML.
+_DROP = (
+    '/Qt/translations/',
+    '/Qt/plugins/sqldrivers/',
+    '/Qt/plugins/multimedia/',
+    '/Qt/plugins/mediaservice/',
+    '/Qt/plugins/printsupport/',
+    '/Qt/qml/',
+    '/Qt/plugins/wayland',
+    '/Qt/plugins/egldeviceintegrations/',
+    '/Qt/plugins/generic/',
+    '/Qt/plugins/networkinformation/',
+    '/Qt/plugins/tls/',
+    '/PySide6/QtQuick',
+    '/PySide6/QtQml',
+    '/PySide6/QtVirtualKeyboard',
+)
+
+
+def _keep(entry):
+    dest = str(entry[0]).replace('\\', '/')
+    return not any(part in dest for part in _DROP)
+
+
+a.datas = [d for d in a.datas if _keep(d)]
+a.binaries = [b for b in a.binaries if _keep(b)]
+
+pyz = PYZ(a.pure)
+
+exe = EXE(
+    pyz,
+    a.scripts,
+    [],
+    exclude_binaries=True,
+    name='ImageType',
+    debug=False,
+    bootloader_ignore_signals=False,
+    strip=False,
+    # No UPX: it trips antivirus scanners and slows the first launch.
+    upx=False,
+    upx_exclude=[],
+    runtime_tmpdir=None,
+    console=False,
+    disable_windowed_traceback=False,
+    argv_emulation=False,
+    target_arch=None,
+    codesign_identity=None,
+    entitlements_file=None,
+    icon='assets/icon_64.ico' if is_windows else 'assets/icon_64.png',
+    version='file_version_info.txt' if is_windows else None,
+)
+
+coll = COLLECT(
+    exe,
+    a.binaries,
+    a.datas,
+    strip=False,
+    upx=False,
+    upx_exclude=[],
+    name='ImageType',
+)
+
+if is_macos:
+    # macOS needs a real bundle: without one there is no app to open, no icon
+    # in the Dock, and no way past the unsigned-app warning.
+    app = BUNDLE(
+        coll,
+        name='ImageType.app',
+        icon=None,
+        bundle_identifier='com.ahmedsamy.imagetype',
+        version=APP_VERSION,
+        info_plist={
+            'CFBundleName': 'ImageType',
+            'CFBundleDisplayName': 'ImageType',
+            'CFBundleShortVersionString': APP_VERSION,
+            'CFBundleVersion': APP_VERSION,
+            'NSHighResolutionCapable': True,
+            'LSMinimumSystemVersion': '12.0',
+        },
+    )

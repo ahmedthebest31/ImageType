@@ -10,7 +10,6 @@ dependencies = [
     "pyside6",
     "requests",
     "python-bidi",
-    "qtawesome",
 ]
 
 [project.gui-scripts]

@@ -52,7 +52,9 @@ Name: "spanish"; MessagesFile: "compiler:Languages\Spanish.isl"
 Name: "desktopicon"; Description: "{cm:CreateDesktopIcon}"; GroupDescription: "{cm:AdditionalIcons}"; Flags: unchecked
 
 [Files]
-Source: "dist\{#MyAppExeName}"; DestDir: "{app}"; Flags: ignoreversion
+; The build is a folder, so the whole folder is installed.
+Source: "dist\ImageType\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs createallsubdirs
+; The marker the program uses to tell an installed copy from a portable one.
 Source: "pyproject.toml"; DestDir: "{app}"; DestName: "installed.tag"; Flags: ignoreversion
 
 Source: "languages\*"; DestDir: "{userdocs}\Ahmed Samy\ImageType\languages"; Flags: ignoreversion recursesubdirs createallsubdirs

@@ -87,13 +87,24 @@ class PathProvider:
         return cls._get_base_dir() / "config.json"
 
     @classmethod
+    def bundled_dir(cls) -> Path | None:
+        """Where PyInstaller put the files that shipped inside the build."""
+        meipass = getattr(sys, "_MEIPASS", None)
+        return Path(meipass) if meipass else None
+
+    @classmethod
     def setup_data_dir(cls) -> None:
         base_dir = cls._get_base_dir()
         app_dir = cls._get_app_dir()
+        bundled = cls.bundled_dir()
         folders = ["themes", "languages", "fonts", "templates"]
         for folder in folders:
             target = base_dir / folder
             source = app_dir / folder
+            if not source.exists() and bundled is not None:
+                # A one-folder build keeps its data beside the executable; a
+                # bundle keeps it in _internal. Either way it is a source.
+                source = bundled / folder
             if source.resolve() == target.resolve():
                 # Running from a checkout: the assets are already in place, and
                 # copying a file onto itself raises SameFileError.
