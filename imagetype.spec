@@ -74,9 +74,22 @@ _DROP = (
 )
 
 
+# The libraries that only the dropped modules need, by the name they are
+# collected under. On Linux PyInstaller writes a link called libQt6Qml.so.6
+# beside the folder that holds the real file, so dropping the file alone leaves
+# a link pointing at nothing.
+_DROP_LIBRARIES = (
+    'libQt6Quick', 'libQt6Qml', 'libQt6VirtualKeyboard', 'libQt6Pdf',
+    'Qt6Quick', 'Qt6Qml', 'Qt6VirtualKeyboard', 'Qt6Pdf',
+)
+
+
 def _keep(entry):
     dest = str(entry[0]).replace('\\', '/')
-    return not any(part in dest for part in _DROP)
+    if any(part in dest for part in _DROP):
+        return False
+    name = dest.rsplit('/', 1)[-1]
+    return not any(name.startswith(library) for library in _DROP_LIBRARIES)
 
 
 a.datas = [d for d in a.datas if _keep(d)]
