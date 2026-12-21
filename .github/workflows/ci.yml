@@ -108,8 +108,19 @@ jobs:
           }
 
       - name: Report the size
+        if: runner.os == 'Linux'
         shell: bash
         run: |
           du -sh dist/ImageType
-          cd dist && zip -qr ../build-check.zip ImageType
-          ls -lh ../build-check.zip
+          (cd dist && zip -qr ../build-check.zip ImageType)
+          ls -lh build-check.zip
+
+      - name: Report the size
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          $folder = (Get-ChildItem dist\ImageType -Recurse -File | Measure-Object Length -Sum).Sum
+          "folder: {0:N1} MB" -f ($folder / 1MB)
+          Compress-Archive -Path "dist\ImageType\*" -DestinationPath "build-check.zip" -Force
+          $zip = (Get-Item build-check.zip).Length
+          "zip: {0:N1} MB" -f ($zip / 1MB)
