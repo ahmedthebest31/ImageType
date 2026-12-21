@@ -1,6 +1,7 @@
 import re
 import sys
 import json
+import tempfile
 import shutil
 import threading
 from pathlib import Path
@@ -1513,12 +1514,70 @@ class ImageTextEditorApp(QMainWindow):
                 self.announce(tr("msg_could_not_save_image", e))
                 QMessageBox.critical(self, tr("dialog_title_error"), tr("msg_could_not_save_image", e))
 
+def run_self_test(window: "ImageTextEditorApp") -> int:
+    """Draw a picture, save it in both formats, and read it back.
+
+    The smoke test proves the window opens. This proves the part behind it
+    works in the same build: Pillow draws, both file formats are written, and
+    Qt can read them back, which is what shows the image plugins PyInstaller
+    has to carry were not pruned away. It returns 0 when everything worked.
+    """
+    problems: list[str] = []
+    with tempfile.TemporaryDirectory() as folder:
+        for suffix, image_format in (("png", "PNG"), ("jpg", "JPEG")):
+            target = Path(folder) / f"self-test.{suffix}"
+            try:
+                image = window.create_image(
+                    text="ImageType\nاختبار",
+                    background_type="solid",
+                    img_dims=(400, 200),
+                    bg_color="royalnavy",
+                    loaded_image=None,
+                    font_family="Amiri",
+                    font_style="bold",
+                    text_color="softivory",
+                    fit_to_width=True,
+                    text_position="center",
+                )
+                if image is None:
+                    problems.append(f"{suffix}: nothing was drawn")
+                    continue
+                if image_format == "JPEG":
+                    image = flatten_for_jpeg(image)
+                image.save(target, format=image_format, quality=95)
+                if not target.exists() or target.stat().st_size == 0:
+                    problems.append(f"{suffix}: the file was not written")
+                    continue
+                with Image.open(target) as reopened:
+                    reopened.load()
+                    if reopened.format != image_format:
+                        problems.append(f"{suffix}: saved as {reopened.format}")
+                        continue
+                # Qt's own reader, which is the plugin PyInstaller had to keep.
+                if QImage(str(target)).isNull():
+                    problems.append(f"{suffix}: Qt could not read the file back")
+                    continue
+                print(f"self-test: {suffix} {image.size[0]}x{image.size[1]} ok", flush=True)
+            except Exception as error:  # noqa: BLE001 - the reason is the report
+                problems.append(f"{suffix}: {error}")
+
+        icon = Path(__file__).resolve().parent / "assets" / "icon_64.png"
+        if icon.exists() and QPixmap(str(icon)).isNull():
+            problems.append("the window icon could not be read")
+
+    for problem in problems:
+        print(f"self-test: {problem}", flush=True)
+    print("self-test: ok" if not problems else "self-test: failed", flush=True)
+    return 0 if not problems else 1
+
+
 def main() -> None:
     # --smoke-test opens the window, waits one paint, prints a marker and exits
     # 0. CI and the release workflow use it to prove a freshly built artifact
     # really starts on a clean machine.
     arguments = sys.argv[1:]
     smoke_test = "--smoke-test" in arguments
+    self_test = "--self-test" in arguments
     app = QApplication(sys.argv)
     load_translations()
     if TRANSLATION_ERRORS and not smoke_test:
@@ -1527,8 +1586,12 @@ def main() -> None:
             "ImageType",
             tr("msg_translations_missing", TRANSLATION_ERRORS[0]),
         )
-    window = ImageTextEditorApp(check_updates=not smoke_test)
+    window = ImageTextEditorApp(check_updates=not (smoke_test or self_test))
     window.show()
+    if self_test:
+        # The exit code is what a build script can check: a windowed build on
+        # Windows has no console to print to.
+        sys.exit(run_self_test(window))
     if smoke_test:
 
         def _finish_smoke_test() -> None:

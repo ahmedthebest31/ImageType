@@ -110,3 +110,27 @@ def test_jpeg_flatten_keeps_a_solid_picture_as_it_is():
     solid = Image.new("RGB", (10, 10), (12, 34, 56))
     flat = main.flatten_for_jpeg(solid)
     assert flat.getpixel((5, 5)) == (12, 34, 56)
+
+
+# --- the self test ----------------------------------------------------------
+
+def test_the_self_test_draws_and_saves_both_formats(qapp, capsys):
+    window = main.ImageTextEditorApp(check_updates=False)
+    try:
+        assert main.run_self_test(window) == 0
+        printed = capsys.readouterr().out
+        assert "self-test: png" in printed
+        assert "self-test: jpg" in printed
+        assert "self-test: ok" in printed
+    finally:
+        window.close()
+
+
+def test_the_self_test_fails_when_nothing_is_drawn(qapp, monkeypatch, capsys):
+    window = main.ImageTextEditorApp(check_updates=False)
+    try:
+        monkeypatch.setattr(window, "create_image", lambda **kwargs: None)
+        assert main.run_self_test(window) == 1
+        assert "self-test: failed" in capsys.readouterr().out
+    finally:
+        window.close()

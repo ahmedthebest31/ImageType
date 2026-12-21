@@ -55,14 +55,17 @@ jobs:
       - name: Build Windows Executable
         run: uv run pyinstaller --noconfirm imagetype.spec
 
-      - name: Smoke test the built program
+      - name: Start the built program
         env:
           QT_QPA_PLATFORM: offscreen
         shell: pwsh
         run: |
-          $output = & dist\ImageType\ImageType.exe --smoke-test 2>&1 | Out-String
-          Write-Host $output
-          if ($output -notmatch "smoke-test: window shown") { exit 1 }
+          # A windowed build has no console to print to, so the exit code is
+          # what says whether the program opened and could draw.
+          & dist\ImageType\ImageType.exe --smoke-test
+          if ($LASTEXITCODE -ne 0) { throw "the built program did not open" }
+          & dist\ImageType\ImageType.exe --self-test
+          if ($LASTEXITCODE -ne 0) { throw "the built program could not draw and save" }
 
       - name: Build Setup Installer (Inno Setup)
         run: iscc /DMyAppVersion=${{ needs.prepare.outputs.version }} imagetype_build.iss
@@ -107,8 +110,11 @@ jobs:
           enable-cache: true
           python-version: "3.14"
 
-      - name: Install X11 Dummy (For PySide6 Headless Build)
-        run: sudo apt-get update && sudo apt-get install -y xvfb
+      - name: Install the X11 libraries the build needs
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y xvfb libegl1 libgl1 libxkbcommon0 libdbus-1-3 \
+            libxcb-cursor0 libxkbcommon-x11-0
 
       - name: Sync Dependencies
         run: uv sync
@@ -116,10 +122,11 @@ jobs:
       - name: Build Linux Executable
         run: xvfb-run uv run pyinstaller --noconfirm imagetype.spec
 
-      - name: Smoke test the artifact
+      - name: Start the artifact
         run: |
           xvfb-run -a ./dist/ImageType/ImageType --smoke-test | tee smoke.log
           grep -q "smoke-test: window shown" smoke.log
+          xvfb-run -a ./dist/ImageType/ImageType --self-test
 
       - name: Assemble Linux Portable
         shell: bash
@@ -163,10 +170,11 @@ jobs:
       - name: Build macOS App Bundle
         run: uv run pyinstaller --noconfirm imagetype.spec
 
-      - name: Smoke test the app bundle
+      - name: Start the app bundle
         run: |
           QT_QPA_PLATFORM=offscreen ./dist/ImageType.app/Contents/MacOS/ImageType --smoke-test | tee smoke.log
           grep -q "smoke-test: window shown" smoke.log
+          QT_QPA_PLATFORM=offscreen ./dist/ImageType.app/Contents/MacOS/ImageType --self-test
 
       - name: Assemble macOS Portable (Self-Contained App)
         shell: bash
