@@ -69,6 +69,10 @@ class PathProvider:
         for folder in folders:
             target = base_dir / folder
             source = app_dir / folder
+            if source.resolve() == target.resolve():
+                # Running from a checkout: the assets are already in place, and
+                # copying a file onto itself raises SameFileError.
+                continue
             if not target.exists() and source.exists():
                 shutil.copytree(source, target)
             elif source.exists() and folder in ("languages", "themes"):

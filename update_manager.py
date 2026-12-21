@@ -8,7 +8,7 @@ from typing import Callable, Optional, Dict, Any
 
 from PySide6.QtWidgets import (
     QDialog, QVBoxLayout, QHBoxLayout, QLabel, QPushButton,
-    QPlainTextEdit, QProgressDialog, QMessageBox, QApplication
+    QPlainTextEdit, QProgressDialog, QMessageBox, QApplication, QWidget
 )
 from PySide6.QtCore import Qt, QThread, Signal, QObject, QCoreApplication
 
