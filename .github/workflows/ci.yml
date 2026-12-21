@@ -49,3 +49,60 @@ jobs:
 
       - name: Smoke test the window
         run: ${{ matrix.smoke }}
+
+  build:
+    # The packaged program, not the source tree: PyInstaller has to find every
+    # library and plugin the window needs, and the only way to know it did is
+    # to build it on the platform and start it.
+    name: Build (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: ubuntu-22.04
+          - os: windows-latest
+    env:
+      QT_QPA_PLATFORM: offscreen
+    steps:
+      - name: Checkout Code
+        uses: actions/checkout@v4
+
+      - name: Install Qt runtime dependencies
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libegl1 libgl1 libxkbcommon0 libdbus-1-3 \
+            libxcb-cursor0 libxkbcommon-x11-0 xvfb
+
+      - name: Setup uv
+        uses: astral-sh/setup-uv@v5
+        with:
+          enable-cache: true
+          python-version: "3.14"
+
+      - name: Sync Dependencies
+        run: uv sync
+
+      - name: Build
+        run: uv run pyinstaller --noconfirm imagetype.spec
+
+      - name: Start the built program
+        if: runner.os == 'Linux'
+        run: |
+          xvfb-run -a ./dist/ImageType/ImageType --smoke-test
+          xvfb-run -a ./dist/ImageType/ImageType --self-test
+
+      - name: Start the built program
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          # A windowed build has no console, so the exit code is the result.
+          & dist\ImageType\ImageType.exe --smoke-test
+          if ($LASTEXITCODE -ne 0) { throw "the built program did not open" }
+          & dist\ImageType\ImageType.exe --self-test
+          if ($LASTEXITCODE -ne 0) { throw "the built program could not draw and save" }
+
+      - name: Report the size
+        shell: bash
+        run: du -sh dist/ImageType || true
