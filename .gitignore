@@ -184,3 +184,6 @@ cython_debug/
 text/
 # The PyInstaller build description is part of the source.
 !imagetype.spec
+
+# The settings the program writes beside itself when run from a checkout
+config.json
