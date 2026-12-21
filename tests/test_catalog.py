@@ -20,7 +20,26 @@ def english():
 
 
 # Taken from the Android app's ImageDimensions enum (app/src/main/java/
-# com/ahmedsamy/imagetype/util/EditorModels.kt), the eight it added in 1.3.0.
+# com/ahmedsamy/imagetype/util/EditorModels.kt).
+ANDROID_SIZES = {
+    "standard": (1920, 1080),
+    "standard_hd": (1280, 720),
+    "square": (1080, 1080),
+    "portrait": (1080, 1920),
+    "four_by_three": (1024, 768),
+    "three_by_four": (768, 1024),
+    "ultrawide": (2560, 1080),
+    "twitter_header": (1500, 500),
+    "facebook_post": (1200, 630),
+    "facebook_story": (1080, 1920),
+    "instagram_post": (1080, 1080),
+    "instagram_story": (1080, 1920),
+    "youtube_thumbnail": (1280, 720),
+    "youtube_shorts": (1080, 1920),
+    "x_post": (1600, 900),
+    "linkedin_post": (1200, 627),
+}
+
 ANDROID_SOCIAL_SIZES = {
     "facebook_post": (1200, 630),
     "facebook_story": (1080, 1920),
@@ -66,11 +85,9 @@ def test_every_android_social_size_is_offered_with_its_pixels():
         assert offered.get(size_id) == pixels, size_id
 
 
-def test_the_three_older_sizes_are_still_offered():
+def test_the_list_is_exactly_the_android_list():
     offered = {size_id: (width, height) for size_id, _key, width, height in main.IMAGE_SIZES}
-    assert offered["standard"] == (1200, 675)
-    assert offered["square"] == (1080, 1080)
-    assert offered["portrait"] == (1080, 1920)
+    assert offered == ANDROID_SIZES
 
 
 def test_the_size_combo_lists_every_size_with_a_translated_name(qapp):

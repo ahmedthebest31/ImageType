@@ -219,9 +219,14 @@ SIZE_ID_ROLE = Qt.ItemDataRole.UserRole + 1
 # same pixel sizes, so the two products offer the same list. The id is what a
 # template stores; several sizes share a pixel size but not a name.
 IMAGE_SIZES: Tuple[Tuple[str, str, int, int], ...] = (
-    ("standard", "image_dimensions_standard", 1200, 675),
+    ("standard", "image_dimensions_standard", 1920, 1080),
+    ("standard_hd", "image_dimensions_standard_hd", 1280, 720),
     ("square", "image_dimensions_square", 1080, 1080),
     ("portrait", "image_dimensions_portrait", 1080, 1920),
+    ("four_by_three", "image_dimensions_four_by_three", 1024, 768),
+    ("three_by_four", "image_dimensions_three_by_four", 768, 1024),
+    ("ultrawide", "image_dimensions_ultrawide", 2560, 1080),
+    ("twitter_header", "image_dimensions_twitter_header", 1500, 500),
     ("facebook_post", "image_dimensions_facebook_post", 1200, 630),
     ("facebook_story", "image_dimensions_facebook_story", 1080, 1920),
     ("instagram_post", "image_dimensions_instagram_post", 1080, 1080),

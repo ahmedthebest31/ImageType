@@ -162,5 +162,10 @@
     "image_dimensions_youtube_shorts": "يوتيوب شورتس (1080x1920)",
     "image_dimensions_x_post": "منشور X (1600x900)",
     "image_dimensions_linkedin_post": "منشور لينكدإن (1200x627)",
-    "text_label": "النص"
+    "text_label": "النص",
+    "image_dimensions_standard_hd": "قياسي عالي الدقة (1280x720)",
+    "image_dimensions_four_by_three": "4:3 (1024x768)",
+    "image_dimensions_three_by_four": "3:4 (768x1024)",
+    "image_dimensions_ultrawide": "شاشة عريضة (2560x1080)",
+    "image_dimensions_twitter_header": "ترويسة تويتر (1500x500)"
 }

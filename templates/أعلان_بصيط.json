@@ -7,12 +7,14 @@
     "background_color": "lightblue",
     "text_color": "white",
     "image_dimensions": [
-        1200,
-        675
+        1920,
+        1080
     ],
     "fit_to_width": false,
     "enable_shadow": true,
     "text_position": "top_center",
-    "image_quality": 95,
-    "image_path": ""
+    "image_quality": 100,
+    "image_path": "",
+    "image_dimension": "standard",
+    "enable_outline": true
 }

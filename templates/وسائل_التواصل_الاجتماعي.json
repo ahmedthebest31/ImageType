@@ -13,6 +13,8 @@
     "fit_to_width": true,
     "enable_shadow": false,
     "text_position": "top_left",
-    "image_quality": 95,
-    "image_path": ""
+    "image_quality": 100,
+    "image_path": "",
+    "image_dimension": "square",
+    "enable_outline": true
 }
