@@ -8,7 +8,7 @@ from PySide6.QtWidgets import (
     QDialog, QVBoxLayout, QHBoxLayout, QMenu, QInputDialog, QSpinBox
 )
 from PySide6.QtGui import QPixmap, QImage, QKeyEvent, QGuiApplication, QDesktopServices, QAction, QActionGroup, QFontDatabase, QIcon
-from PySide6.QtCore import Qt, QUrl, QThread, Signal, QObject
+from PySide6.QtCore import Qt, QTimer, QUrl, QThread, Signal, QObject
 from PIL import Image, ImageDraw, ImageFont
 from PIL.ImageQt import ImageQt
 from typing import Optional, Dict, Any, Tuple
@@ -215,7 +215,7 @@ class ImageProcessorThread(QThread):
             print(f"Error in image processing thread: {e}")
 
 class ImageTextEditorApp(QMainWindow):
-    def __init__(self) -> None:
+    def __init__(self, check_updates: bool = True) -> None:
         super().__init__()
         self.loaded_image: Optional[Image.Image] = None
         self.current_image_path: str = ""
@@ -252,7 +252,8 @@ class ImageTextEditorApp(QMainWindow):
 
         from update_manager import UpdateManager
         self.update_manager = UpdateManager(self, tr, load_config, save_config, APP_VERSION)
-        self.update_manager.check_for_updates(silent=True)
+        if check_updates:
+            self.update_manager.check_for_updates(silent=True)
 
     def set_default_settings(self) -> None:
         self._set_combo_by_data(self.background_type_combo, "solid")
@@ -963,10 +964,22 @@ class ImageTextEditorApp(QMainWindow):
                 QMessageBox.critical(self, tr("dialog_title_error"), tr("msg_could_not_save_image", e))
 
 def main() -> None:
+    # --smoke-test opens the window, waits one paint, prints a marker and exits
+    # 0. CI and the release workflow use it to prove a freshly built artifact
+    # really starts on a clean machine.
+    arguments = sys.argv[1:]
+    smoke_test = "--smoke-test" in arguments
     load_translations()
     app = QApplication(sys.argv)
-    window = ImageTextEditorApp()
+    window = ImageTextEditorApp(check_updates=not smoke_test)
     window.show()
+    if smoke_test:
+
+        def _finish_smoke_test() -> None:
+            print("smoke-test: window shown", flush=True)
+            app.quit()
+
+        QTimer.singleShot(1500, _finish_smoke_test)
     sys.exit(app.exec())
 
 

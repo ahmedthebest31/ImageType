@@ -55,6 +55,15 @@ jobs:
       - name: Build Windows Executable
         run: uv run pyinstaller --noconfirm --onefile --windowed --name="ImageType" --icon="assets/icon_64.ico" main.py
 
+      - name: Smoke test the built program
+        env:
+          QT_QPA_PLATFORM: offscreen
+        shell: pwsh
+        run: |
+          $output = & dist\ImageType.exe --smoke-test 2>&1 | Out-String
+          Write-Host $output
+          if ($output -notmatch "smoke-test: window shown") { exit 1 }
+
       - name: Build Setup Installer (Inno Setup)
         run: iscc /DMyAppVersion=${{ needs.prepare.outputs.version }} imagetype_build.iss
 
@@ -105,6 +114,11 @@ jobs:
       - name: Build Linux Executable
         run: xvfb-run uv run pyinstaller --noconfirm --onefile --windowed --name="ImageType" --icon="assets/icon_64.png" main.py
 
+      - name: Smoke test the artifact
+        run: |
+          xvfb-run -a ./dist/ImageType --smoke-test | tee smoke.log
+          grep -q "smoke-test: window shown" smoke.log
+
       - name: Assemble Linux Portable
         shell: bash
         run: |
@@ -145,6 +159,11 @@ jobs:
 
       - name: Build macOS App Bundle
         run: uv run pyinstaller --noconfirm --onefile --windowed --name="ImageType" --icon="assets/icon_64.png" main.py
+
+      - name: Smoke test the app bundle
+        run: |
+          QT_QPA_PLATFORM=offscreen ./dist/ImageType.app/Contents/MacOS/ImageType --smoke-test | tee smoke.log
+          grep -q "smoke-test: window shown" smoke.log
 
       - name: Assemble macOS Portable (Self-Contained App)
         shell: bash
