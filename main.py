@@ -108,17 +108,35 @@ def save_config(config: Dict[str, Any]) -> None:
     with open(Path(CONFIG_FILE), "w", encoding="utf-8") as f:
         json.dump(config, f, indent=4)
 
+TRANSLATION_ERRORS: list[str] = []
+
+
 def load_translations() -> None:
+    """Read every language file.
+
+    Nothing is shown from here: this runs before the QApplication exists on
+    start-up, and a message box without one aborts the process. Problems are
+    collected for main() to report once the application is up.
+    """
     global TRANSLATIONS
+    TRANSLATIONS = {}
+    del TRANSLATION_ERRORS[:]
     lang_dir = Path(LANGUAGES_DIR)
-    if not lang_dir.exists():
-        QMessageBox.critical(None, "Error", "Languages directory not found!")
+    try:
+        entries = sorted(lang_dir.iterdir())
+    except OSError as error:
+        TRANSLATION_ERRORS.append(str(error))
         return
-    for filepath in lang_dir.iterdir():
+    for filepath in entries:
         if filepath.is_file() and filepath.suffix == ".json":
             lang_code = filepath.stem
-            with open(filepath, "r", encoding="utf-8") as f:
-                TRANSLATIONS[lang_code] = json.load(f)
+            try:
+                with open(filepath, "r", encoding="utf-8") as f:
+                    TRANSLATIONS[lang_code] = json.load(f)
+            except (OSError, ValueError) as error:
+                TRANSLATION_ERRORS.append(f"{filepath.name}: {error}")
+    if not TRANSLATIONS:
+        TRANSLATION_ERRORS.append(str(lang_dir))
 
 def tr(key: str, *args: Any) -> str:
     text = TRANSLATIONS.get(CURRENT_LANG, {}).get(key)
@@ -1141,8 +1159,14 @@ def main() -> None:
     # really starts on a clean machine.
     arguments = sys.argv[1:]
     smoke_test = "--smoke-test" in arguments
-    load_translations()
     app = QApplication(sys.argv)
+    load_translations()
+    if TRANSLATION_ERRORS and not smoke_test:
+        QMessageBox.warning(
+            None,
+            "ImageType",
+            tr("msg_translations_missing", TRANSLATION_ERRORS[0]),
+        )
     window = ImageTextEditorApp(check_updates=not smoke_test)
     window.show()
     if smoke_test:
