@@ -1,3 +1,4 @@
+import re
 import sys
 import json
 import shutil
@@ -125,6 +126,89 @@ def tr(key: str, *args: Any) -> str:
         text = TRANSLATIONS.get("en", {}).get(key, key)
     return text.format(*args)
 
+
+# Templates written before the editor was refactored stored the Arabic text the
+# user saw instead of the value the combo holds, plus separate bold/italic/quran
+# flags. They are read through this table so those files keep working.
+LEGACY_TEMPLATE_VALUES = {
+    "لون ثابت": "solid",
+    "خلفية شفافة": "transparent",
+    "صورة موجودة": "existing",
+    "أبيض": "white",
+    "أسود": "black",
+    "رمادي": "gray",
+    "أزرق": "blue",
+    "أزرق فاتح": "lightblue",
+    "أخضر": "green",
+    "أخضر فاتح": "lightgreen",
+    "أصفر": "yellow",
+    "أحمر": "red",
+    "برتقالي": "orange",
+    "وردي": "pink",
+    "أعلى اليسار": "top_left",
+    "أعلى المنتصف": "top_center",
+    "أعلى اليمين": "top_right",
+    "وسط اليسار": "middle_left",
+    "المنتصف": "center",
+    "وسط اليمين": "middle_right",
+    "أسفل اليسار": "bottom_left",
+    "أسفل المنتصف": "bottom_center",
+    "أسفل اليمين": "bottom_right",
+}
+
+
+def combo_values_equal(stored: Any, wanted: Any) -> bool:
+    """Compare two combo values, treating a list and a tuple as the same thing."""
+    if isinstance(stored, (list, tuple)) and isinstance(wanted, (list, tuple)):
+        return tuple(stored) == tuple(wanted)
+    return stored == wanted
+
+
+def sanitize_template_name(name: str) -> str:
+    """A file name for a template, without letting the name leave the folder."""
+    cleaned = re.sub(r'[\\/:*?"<>|]+', "_", str(name or "")).strip(" .")
+    cleaned = " ".join(cleaned.split())
+    return cleaned[:80]
+
+
+def migrate_template(template_data: Dict[str, Any]) -> Dict[str, Any]:
+    """Read a template written by any version of the editor."""
+    if not isinstance(template_data, dict):
+        return {}
+    migrated = dict(template_data)
+    for key in ("background_type", "background_color", "text_color", "text_position"):
+        value = migrated.get(key)
+        if isinstance(value, str) and value in LEGACY_TEMPLATE_VALUES:
+            migrated[key] = LEGACY_TEMPLATE_VALUES[value]
+
+    dimensions = migrated.get("image_dimensions")
+    if isinstance(dimensions, str):
+        match = re.search(r"(\d{2,5})\s*[x×]\s*(\d{2,5})", dimensions)
+        if match:
+            migrated["image_dimensions"] = (int(match.group(1)), int(match.group(2)))
+        else:
+            migrated.pop("image_dimensions", None)
+    elif isinstance(dimensions, (list, tuple)) and len(dimensions) == 2:
+        try:
+            migrated["image_dimensions"] = (int(dimensions[0]), int(dimensions[1]))
+        except (TypeError, ValueError):
+            migrated.pop("image_dimensions", None)
+
+    if not migrated.get("font_style"):
+        if migrated.get("quran"):
+            migrated["font_style"] = "quran"
+        elif migrated.get("bold") and migrated.get("italic"):
+            migrated["font_style"] = "bold_italic"
+        elif migrated.get("bold"):
+            migrated["font_style"] = "bold"
+        elif migrated.get("italic"):
+            migrated["font_style"] = "italic"
+        else:
+            migrated["font_style"] = "regular"
+    for legacy_key in ("bold", "italic", "quran"):
+        migrated.pop(legacy_key, None)
+    return migrated
+
 class AboutDialog(QDialog):
     def __init__(self, parent: Optional[QWidget] = None) -> None:
         super().__init__(parent)
@@ -225,7 +309,8 @@ class ImageTextEditorApp(QMainWindow):
             "regular": str(Path(FONTS_DIR) / "Amiri" / "Amiri-Regular.ttf"),
             "bold": str(Path(FONTS_DIR) / "Amiri" / "Amiri-Bold.ttf"),
             "italic": str(Path(FONTS_DIR) / "Amiri" / "Amiri-Italic.ttf"),
-            "bold_italic": str(Path(FONTS_DIR) / "Amiri" / "Amiri-BoldItalic.ttf")
+            "bold_italic": str(Path(FONTS_DIR) / "Amiri" / "Amiri-BoldItalic.ttf"),
+            "quran": str(Path(FONTS_DIR) / "Amiri" / "AmiriQuran.ttf")
         }
 
         self.processing_thread = ImageProcessorThread(self)
@@ -273,6 +358,8 @@ class ImageTextEditorApp(QMainWindow):
         new_template_action.triggered.connect(self.new_template)
         save_template_action = file_menu.addAction(tr("menu_file_save_template"))
         save_template_action.triggered.connect(self.save_template)
+        delete_template_action = file_menu.addAction(tr("menu_file_delete_template"))
+        delete_template_action.triggered.connect(self.delete_template)
         file_menu.addSeparator()
         exit_action = file_menu.addAction(tr("menu_file_exit"))
         exit_action.triggered.connect(self.close)
@@ -321,31 +408,100 @@ class ImageTextEditorApp(QMainWindow):
         QMessageBox.information(self, tr("dialog_title_success"), tr("msg_template_reset"))
 
     def save_template(self) -> None:
-        name, ok = QInputDialog.getText(self, tr("dialog_title_save_template"), tr("msg_enter_template_name"))
-        if ok and name:
-            file_name = f"{name.replace(' ', '_').lower()}.json"
-            template_path = Path(TEMPLATES_DIR) / file_name
+        name, ok = QInputDialog.getText(
+            self, tr("dialog_title_save_template"), tr("msg_enter_template_name")
+        )
+        if not ok:
+            return
+        name = (name or "").strip()
+        file_stem = sanitize_template_name(name)
+        if not file_stem:
+            QMessageBox.warning(
+                self, tr("dialog_title_warning"), tr("msg_template_name_invalid")
+            )
+            return
+        template_path = Path(TEMPLATES_DIR) / f"{file_stem}.json"
+        if template_path.exists():
+            answer = QMessageBox.question(
+                self,
+                tr("dialog_title_save_template"),
+                tr("msg_template_overwrite", name),
+                QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No,
+            )
+            if answer != QMessageBox.StandardButton.Yes:
+                return
 
-            template_data = {
-                "name": name,
-                "font_style": self.font_style_combo.currentData(),
-                "background_type": self.background_type_combo.currentData(),
-                "background_color": self.background_color_combo.currentData(),
-                "text_color": self.text_color_combo.currentData(),
-                "image_dimensions": self.image_dimensions_combo.currentData(),
-                "fit_to_width": self.fit_to_width_checkbox.isChecked(),
-                "enable_shadow": self.enable_shadow_checkbox.isChecked(),
-                "text_position": self.text_position_combo.currentData(),
-                "image_path": self.current_image_path if self.loaded_image else ""
-            }
+        template_data = self.current_template_data(name)
 
-            try:
-                with open(template_path, "w", encoding="utf-8") as f:
-                    json.dump(template_data, f, indent=4)
-                QMessageBox.information(self, tr("dialog_title_success"), tr("msg_template_saved", name))
-                self.load_templates_to_menu()
-            except Exception as e:
-                QMessageBox.critical(self, tr("dialog_title_error"), tr("msg_template_save_error", e))
+        try:
+            with open(template_path, "w", encoding="utf-8") as f:
+                json.dump(template_data, f, indent=4, ensure_ascii=False)
+            QMessageBox.information(
+                self, tr("dialog_title_success"), tr("msg_template_saved", name)
+            )
+            self.load_templates_to_menu()
+        except OSError as e:
+            QMessageBox.critical(
+                self, tr("dialog_title_error"), tr("msg_template_save_error", e)
+            )
+
+    def current_template_data(self, name: str) -> Dict[str, Any]:
+        """Everything a template stores, taken from the controls."""
+        return {
+            "name": name,
+            "text": self.text_input.toPlainText(),
+            "font_style": self.font_style_combo.currentData(),
+            "font_size": self.font_size_spinbox.value(),
+            "background_type": self.background_type_combo.currentData(),
+            "background_color": self.background_color_combo.currentData(),
+            "text_color": self.text_color_combo.currentData(),
+            "image_dimensions": self.image_dimensions_combo.currentData(),
+            "fit_to_width": self.fit_to_width_checkbox.isChecked(),
+            "enable_shadow": self.enable_shadow_checkbox.isChecked(),
+            "text_position": self.text_position_combo.currentData(),
+            "image_quality": self.image_quality_combo.currentData(),
+            "image_path": self.current_image_path if self.loaded_image else "",
+        }
+
+    def delete_template(self) -> None:
+        templates_dir = Path(TEMPLATES_DIR)
+        names = sorted(
+            f.name for f in templates_dir.iterdir() if f.is_file() and f.suffix == ".json"
+        ) if templates_dir.exists() else []
+        if not names:
+            QMessageBox.information(
+                self, tr("dialog_title_warning"), tr("msg_no_templates_found")
+            )
+            return
+        choice, ok = QInputDialog.getItem(
+            self,
+            tr("dialog_title_delete_template"),
+            tr("msg_choose_template_to_delete"),
+            names,
+            0,
+            False,
+        )
+        if not ok or not choice:
+            return
+        answer = QMessageBox.question(
+            self,
+            tr("dialog_title_delete_template"),
+            tr("msg_confirm_delete_template", choice),
+            QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No,
+        )
+        if answer != QMessageBox.StandardButton.Yes:
+            return
+        try:
+            (templates_dir / choice).unlink()
+        except OSError as e:
+            QMessageBox.critical(
+                self, tr("dialog_title_error"), tr("msg_template_delete_error", e)
+            )
+            return
+        self.load_templates_to_menu()
+        QMessageBox.information(
+            self, tr("dialog_title_success"), tr("msg_template_deleted", choice)
+        )
 
     def load_templates_to_menu(self) -> None:
         self.templates_menu.clear()
@@ -375,9 +531,18 @@ class ImageTextEditorApp(QMainWindow):
 
     def apply_template(self, template_data: Dict[str, Any]) -> None:
         try:
-            self.text_input.setPlainText(template_data.get("sample_text", ""))
+            template_data = migrate_template(template_data)
+            self.text_input.setPlainText(
+                template_data.get("text") or template_data.get("sample_text") or ""
+            )
 
             self._set_combo_by_data(self.font_style_combo, template_data.get("font_style"))
+            font_size = template_data.get("font_size")
+            if isinstance(font_size, int) and not isinstance(font_size, bool):
+                self.font_size_spinbox.setValue(
+                    max(self.font_size_spinbox.minimum(), min(self.font_size_spinbox.maximum(), font_size))
+                )
+            self._set_combo_by_data(self.image_quality_combo, template_data.get("image_quality"))
             self.fit_to_width_checkbox.setChecked(template_data.get("fit_to_width", False))
             self._set_combo_by_data(self.background_type_combo, template_data.get("background_type"))
             self._set_combo_by_data(self.background_color_combo, template_data.get("background_color"))
@@ -402,11 +567,17 @@ class ImageTextEditorApp(QMainWindow):
             QMessageBox.critical(self, tr("dialog_title_error"), tr("msg_apply_template_error", e))
 
     def _set_combo_by_data(self, combo: QComboBox, data: Any) -> None:
+        """Select the item that carries this value.
+
+        findData compares Qt variants, which never matches the tuples the
+        image-size combo stores, so the comparison is done here instead.
+        """
         if data is None:
             return
-        index = combo.findData(data)
-        if index != -1:
-            combo.setCurrentIndex(index)
+        for index in range(combo.count()):
+            if combo_values_equal(combo.itemData(index), data):
+                combo.setCurrentIndex(index)
+                return
 
     def load_themes_to_menu(self) -> None:
         self.themes_menu.clear()
@@ -608,7 +779,8 @@ class ImageTextEditorApp(QMainWindow):
             "regular": "font_style_regular",
             "bold": "font_style_bold",
             "italic": "font_style_italic",
-            "bold_italic": "font_style_bold_italic"
+            "bold_italic": "font_style_bold_italic",
+            "quran": "font_style_quran"
         }
         for data, key in styles.items():
             self.font_style_combo.addItem(tr(key), data)

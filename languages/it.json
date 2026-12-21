@@ -13,7 +13,7 @@
     "font_style_bold": "Grassetto",
     "font_style_italic": "Corsivo",
     "font_style_bold_italic": "Grassetto Corsivo",
-    "font_style_quran": "Corano",
+    "font_style_quran": "Coranico",
     "font_style_quran_colored": "Corano (Colorato)",
     "text_color_combo_label": "Colore del Testo",
     "text_position_combo_label": "Posizione del testo",
@@ -107,5 +107,13 @@
     "lang_name": "Italiano",
     "theme_dark_theme": "Tema Scuro",
     "theme_light_theme": "Tema Chiaro",
-    "enable_shadow_checkbox": "Abilita ombra del testo"
+    "enable_shadow_checkbox": "Abilita ombra del testo",
+    "menu_file_delete_template": "Elimina modello…",
+    "dialog_title_delete_template": "Elimina modello",
+    "msg_choose_template_to_delete": "Scegli il modello da eliminare",
+    "msg_confirm_delete_template": "Eliminare il modello «{}»? L'operazione non è reversibile.",
+    "msg_template_deleted": "Modello «{}» eliminato.",
+    "msg_template_delete_error": "Impossibile eliminare il modello: {}",
+    "msg_template_overwrite": "Esiste già un modello chiamato «{}». Sostituirlo?",
+    "msg_template_name_invalid": "Un modello ha bisogno di un nome utilizzabile come nome di file."
 }

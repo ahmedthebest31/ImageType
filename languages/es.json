@@ -13,7 +13,7 @@
     "font_style_bold": "Negrita",
     "font_style_italic": "Cursiva",
     "font_style_bold_italic": "Negrita Cursiva",
-    "font_style_quran": "Corán",
+    "font_style_quran": "Coránico",
     "font_style_quran_colored": "Corán (Coloreado)",
     "text_color_combo_label": "Color del Texto",
     "text_position_combo_label": "Posición del texto",
@@ -107,5 +107,13 @@
     "lang_name": "Español",
     "theme_dark_theme": "Tema Oscuro",
     "theme_light_theme": "Tema Claro",
-    "enable_shadow_checkbox": "Habilitar sombra de texto"
+    "enable_shadow_checkbox": "Habilitar sombra de texto",
+    "menu_file_delete_template": "Eliminar plantilla…",
+    "dialog_title_delete_template": "Eliminar plantilla",
+    "msg_choose_template_to_delete": "Elige la plantilla que quieres eliminar",
+    "msg_confirm_delete_template": "¿Eliminar la plantilla «{}»? No se puede deshacer.",
+    "msg_template_deleted": "Plantilla «{}» eliminada.",
+    "msg_template_delete_error": "No se pudo eliminar la plantilla: {}",
+    "msg_template_overwrite": "Ya existe una plantilla llamada «{}». ¿Reemplazarla?",
+    "msg_template_name_invalid": "La plantilla necesita un nombre que sirva como nombre de archivo."
 }

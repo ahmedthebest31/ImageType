@@ -105,5 +105,14 @@
     "lang_name": "English",
     "theme_dark_theme": "Dark Theme",
     "theme_light_theme": "Light Theme",
-    "enable_shadow_checkbox": "Enable Text Shadow"
+    "enable_shadow_checkbox": "Enable Text Shadow",
+    "menu_file_delete_template": "Delete Template…",
+    "dialog_title_delete_template": "Delete Template",
+    "msg_choose_template_to_delete": "Choose the template to delete",
+    "msg_confirm_delete_template": "Delete the template '{}'? This cannot be undone.",
+    "msg_template_deleted": "Template '{}' deleted.",
+    "msg_template_delete_error": "Could not delete the template: {}",
+    "msg_template_overwrite": "A template called '{}' already exists. Replace it?",
+    "msg_template_name_invalid": "A template needs a name that can be used as a file name.",
+    "font_style_quran": "Quran"
 }

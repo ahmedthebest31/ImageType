@@ -105,5 +105,14 @@
     "lang_name": "العربية",
     "theme_dark_theme": "الوضع الليلي",
     "theme_light_theme": "الوضع النهاري",
-    "enable_shadow_checkbox": "تفعيل ظل النص"
+    "enable_shadow_checkbox": "تفعيل ظل النص",
+    "menu_file_delete_template": "حذف قالب…",
+    "dialog_title_delete_template": "حذف قالب",
+    "msg_choose_template_to_delete": "اختر القالب الذي تريد حذفه",
+    "msg_confirm_delete_template": "حذف القالب «{}»؟ لا يمكن التراجع عن ذلك.",
+    "msg_template_deleted": "تم حذف القالب «{}».",
+    "msg_template_delete_error": "تعذر حذف القالب: {}",
+    "msg_template_overwrite": "يوجد قالب باسم «{}» بالفعل. هل تريد استبداله؟",
+    "msg_template_name_invalid": "يحتاج القالب إلى اسم يصلح كاسم ملف.",
+    "font_style_quran": "قرآني"
 }
