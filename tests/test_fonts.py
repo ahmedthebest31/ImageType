@@ -59,11 +59,32 @@ def test_the_cache_file_is_written_and_reused(tmp_path, monkeypatch):
     assert again == first
 
 
+def _family_that_covers(text):
+    """A family, other than Amiri, whose own font file can draw this text.
+
+    The first family in the list is not good enough: it can be a symbol font,
+    and then the fallback correctly swaps it for one that has the glyphs and
+    the picture comes out the same as Amiri's.
+    """
+    import glyphs
+
+    for family in fonts.families():
+        if family.casefold() == "amiri":
+            continue
+        path = fonts.resolve(family, "regular")
+        if not path or "bold" not in fonts.styles_for(family):
+            continue
+        if not glyphs.missing_characters(path, text):
+            return family
+    return None
+
+
 def test_rendering_uses_the_chosen_font(qapp):
     import main
 
     window = main.ImageTextEditorApp(check_updates=False)
-    family = "DejaVu Sans" if fonts.is_installed("DejaVu Sans") else fonts.families()[0]
+    family = "DejaVu Sans" if fonts.is_installed("DejaVu Sans") else _family_that_covers("Hello World")
+    assert family, "no installed font can draw Latin text in two weights"
 
     def render(chosen, style="regular"):
         image = window.create_image(

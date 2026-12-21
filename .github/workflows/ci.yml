@@ -97,11 +97,15 @@ jobs:
         if: runner.os == 'Windows'
         shell: pwsh
         run: |
-          # A windowed build has no console, so the exit code is the result.
-          & dist\ImageType\ImageType.exe --smoke-test
-          if ($LASTEXITCODE -ne 0) { throw "the built program did not open" }
-          & dist\ImageType\ImageType.exe --self-test
-          if ($LASTEXITCODE -ne 0) { throw "the built program could not draw and save" }
+          # A windowed build has no console, so the exit code is the result, and
+          # PowerShell does not wait for a windowed program: Start-Process -Wait
+          # is what makes the code mean anything.
+          foreach ($test in @("--smoke-test", "--self-test")) {
+            $process = Start-Process -FilePath "dist\ImageType\ImageType.exe" `
+              -ArgumentList $test -PassThru -Wait
+            Write-Host "$test exit code: $($process.ExitCode)"
+            if ($process.ExitCode -ne 0) { throw "the built program failed $test" }
+          }
 
       - name: Report the size
         shell: bash

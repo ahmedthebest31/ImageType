@@ -61,11 +61,14 @@ jobs:
         shell: pwsh
         run: |
           # A windowed build has no console to print to, so the exit code is
-          # what says whether the program opened and could draw.
-          & dist\ImageType\ImageType.exe --smoke-test
-          if ($LASTEXITCODE -ne 0) { throw "the built program did not open" }
-          & dist\ImageType\ImageType.exe --self-test
-          if ($LASTEXITCODE -ne 0) { throw "the built program could not draw and save" }
+          # what says whether the program opened and could draw. PowerShell does
+          # not wait for a windowed program, so Start-Process -Wait it is.
+          foreach ($test in @("--smoke-test", "--self-test")) {
+            $process = Start-Process -FilePath "dist\ImageType\ImageType.exe" `
+              -ArgumentList $test -PassThru -Wait
+            Write-Host "$test exit code: $($process.ExitCode)"
+            if ($process.ExitCode -ne 0) { throw "the built program failed $test" }
+          }
 
       - name: Build Setup Installer (Inno Setup)
         run: iscc /DMyAppVersion=${{ needs.prepare.outputs.version }} imagetype_build.iss
