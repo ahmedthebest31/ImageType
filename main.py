@@ -1,3 +1,4 @@
+import os
 import re
 import sys
 import json
@@ -28,101 +29,90 @@ GITHUB_URL = "https://github.com/ahmedthebest31/ImageType"
 LINKEDIN_URL = "https://www.linkedin.com/in/ahmedthebest"
 
 class PathProvider:
+    """Where the program's own files are, and where the user's files go.
+
+    Two places, and never a choice between them. Everything the program needs
+    to run (languages, themes, fonts, the templates it ships with) travels
+    inside the bundle, so it is found wherever the program is started from: a
+    copied folder, a shortcut, a different drive. Everything the user makes
+    (their templates, their settings) goes to one per-user folder that the
+    program creates itself, so it survives an update and cannot be lost by
+    moving the program.
+    """
+
     @staticmethod
     def _is_frozen() -> bool:
         return getattr(sys, 'frozen', False)
 
     @classmethod
-    def _get_app_dir(cls) -> Path:
-        if cls._is_frozen():
-            return Path(sys.executable).parent
+    def resources_dir(cls) -> Path:
+        """The read-only files that ship with the program.
+
+        PyInstaller unpacks them to a temporary folder and points _MEIPASS at
+        it; from a checkout they are simply beside this file. Nothing here is
+        ever written to.
+        """
+        bundled = getattr(sys, "_MEIPASS", None)
+        if bundled:
+            return Path(bundled)
         return Path(__file__).resolve().parent
 
     @classmethod
-    def documents_dir(cls) -> Path:
-        """The user's Documents folder, wherever Windows keeps it.
+    def user_dir(cls) -> Path:
+        """The one folder for the user's own templates and settings.
 
-        The installer writes its files to {userdocs}, so the program has to ask
-        the same question the installer did. Path.home()/"Documents" is wrong
-        on a profile whose Documents folder was moved, which is what OneDrive
-        does by default, and the assets would then be looked for in a folder
-        that does not have them.
+        The platform's per-user application folder, worked out from the
+        environment rather than from Qt, because this is asked for before a
+        QApplication exists: %APPDATA%\\ImageType on Windows,
+        ~/Library/Application Support/ImageType on macOS, and the XDG data
+        folder on Linux.
         """
-        try:
-            from PySide6.QtCore import QStandardPaths
-
-            location = QStandardPaths.writableLocation(
-                QStandardPaths.StandardLocation.DocumentsLocation
-            )
-        except Exception:
-            location = ""
-        if location:
-            return Path(location)
-        return Path.home() / "Documents"
-
-    @classmethod
-    def _get_base_dir(cls) -> Path:
-        app_dir = cls._get_app_dir()
-        if cls._is_frozen():
-            if (app_dir / "installed.tag").is_file():
-                return cls.documents_dir() / "Ahmed Samy" / "ImageType"
-            return app_dir / "data"
-        return app_dir
+        if sys.platform.startswith("win"):
+            base = os.environ.get("APPDATA")
+            if base:
+                return Path(base) / "ImageType"
+        elif sys.platform == "darwin":
+            return Path.home() / "Library" / "Application Support" / "ImageType"
+        xdg = os.environ.get("XDG_DATA_HOME")
+        if xdg:
+            return Path(xdg) / "imagetype"
+        return Path.home() / ".local" / "share" / "imagetype"
 
     @classmethod
     def get_languages_dir(cls) -> Path:
-        return cls._get_base_dir() / "languages"
+        return cls.resources_dir() / "languages"
 
     @classmethod
     def get_themes_dir(cls) -> Path:
-        return cls._get_base_dir() / "themes"
+        return cls.resources_dir() / "themes"
 
     @classmethod
     def get_fonts_dir(cls) -> Path:
-        return cls._get_base_dir() / "fonts"
+        return cls.resources_dir() / "fonts"
 
     @classmethod
-    def get_templates_dir(cls) -> Path:
-        return cls._get_base_dir() / "templates"
+    def get_shipped_templates_dir(cls) -> Path:
+        return cls.resources_dir() / "templates"
+
+    @classmethod
+    def get_user_templates_dir(cls) -> Path:
+        return cls.user_dir() / "templates"
 
     @classmethod
     def get_config_path(cls) -> Path:
-        return cls._get_base_dir() / "config.json"
+        return cls.user_dir() / "config.json"
 
     @classmethod
-    def bundled_dir(cls) -> Path | None:
-        """Where PyInstaller put the files that shipped inside the build."""
-        meipass = getattr(sys, "_MEIPASS", None)
-        return Path(meipass) if meipass else None
-
-    @classmethod
-    def setup_data_dir(cls) -> None:
-        base_dir = cls._get_base_dir()
-        app_dir = cls._get_app_dir()
-        bundled = cls.bundled_dir()
-        folders = ["themes", "languages", "fonts", "templates"]
-        for folder in folders:
-            target = base_dir / folder
-            source = app_dir / folder
-            if not source.exists() and bundled is not None:
-                # A one-folder build keeps its data beside the executable; a
-                # bundle keeps it in _internal. Either way it is a source.
-                source = bundled / folder
-            if source.resolve() == target.resolve():
-                # Running from a checkout: the assets are already in place, and
-                # copying a file onto itself raises SameFileError.
+    def setup_user_dirs(cls) -> None:
+        """Create the user's folders once, and never copy anything into them."""
+        for folder in (cls.user_dir(), cls.get_user_templates_dir()):
+            try:
+                folder.mkdir(parents=True, exist_ok=True)
+            except OSError:
                 continue
-            if not target.exists() and source.exists():
-                shutil.copytree(source, target)
-            elif source.exists() and folder in ("languages", "themes"):
-                target.mkdir(parents=True, exist_ok=True)
-                for file_path in source.iterdir():
-                    if file_path.is_file():
-                        shutil.copy2(file_path, target / file_path.name)
-            elif not target.exists():
-                target.mkdir(parents=True, exist_ok=True)
 
-PathProvider.setup_data_dir()
+
+PathProvider.setup_user_dirs()
 
 CONFIG_FILE = str(PathProvider.get_config_path())
 LANGUAGES_DIR = str(PathProvider.get_languages_dir())
@@ -130,7 +120,11 @@ FONTS_DIR = str(PathProvider.get_fonts_dir())
 # The fonts that ship with the program are offered like installed ones; without
 # this the bundled Cairo font was never in the list and could not be picked.
 fonts.add_directory(Path(FONTS_DIR))
-TEMPLATES_DIR = str(PathProvider.get_templates_dir())
+# Read-only: the templates that ship inside the program.
+TEMPLATES_DIR = str(PathProvider.get_shipped_templates_dir())
+# Writable: the templates the user makes. A user template with the same name
+# as a shipped one wins, so a shipped template can be adjusted by saving it.
+USER_TEMPLATES_DIR = str(PathProvider.get_user_templates_dir())
 THEMES_DIR = str(PathProvider.get_themes_dir())
 TRANSLATIONS = {}
 CURRENT_LANG = "en"
@@ -624,6 +618,17 @@ class ImageTextEditorApp(QMainWindow):
         
         QMessageBox.information(self, tr("dialog_title_success"), tr("msg_template_reset"))
 
+    def template_files(self) -> Dict[str, Path]:
+        """Every template on offer, by file name, the user's own last."""
+        found: Dict[str, Path] = {}
+        for folder in (Path(TEMPLATES_DIR), Path(USER_TEMPLATES_DIR)):
+            if not folder.exists():
+                continue
+            for path in sorted(folder.iterdir()):
+                if path.is_file() and path.suffix == ".json":
+                    found[path.name] = path
+        return found
+
     def save_template(self) -> None:
         name, ok = QInputDialog.getText(
             self, tr("dialog_title_save_template"), tr("msg_enter_template_name")
@@ -637,8 +642,9 @@ class ImageTextEditorApp(QMainWindow):
                 self, tr("dialog_title_warning"), tr("msg_template_name_invalid")
             )
             return
-        template_path = Path(TEMPLATES_DIR) / f"{file_stem}.json"
-        if template_path.exists():
+        Path(USER_TEMPLATES_DIR).mkdir(parents=True, exist_ok=True)
+        template_path = Path(USER_TEMPLATES_DIR) / f"{file_stem}.json"
+        if template_path.exists() or (Path(TEMPLATES_DIR) / f"{file_stem}.json").exists():
             answer = QMessageBox.question(
                 self,
                 tr("dialog_title_save_template"),
@@ -684,7 +690,9 @@ class ImageTextEditorApp(QMainWindow):
         }
 
     def delete_template(self) -> None:
-        templates_dir = Path(TEMPLATES_DIR)
+        # Only the user's own: a shipped template comes back with the next
+        # update, so offering to delete it would be a lie.
+        templates_dir = Path(USER_TEMPLATES_DIR)
         names = sorted(
             f.name for f in templates_dir.iterdir() if f.is_file() and f.suffix == ".json"
         ) if templates_dir.exists() else []
@@ -727,18 +735,15 @@ class ImageTextEditorApp(QMainWindow):
         self.templates_menu.clear()
 
         try:
-            templates_dir = Path(TEMPLATES_DIR)
-            if not templates_dir.exists():
-                return
-            template_files = [f.name for f in templates_dir.iterdir() if f.is_file() and f.suffix == ".json"]
-            if not template_files:
+            templates = self.template_files()
+            if not templates:
                 no_templates_action = self.templates_menu.addAction(tr("msg_no_templates_found"))
                 no_templates_action.setEnabled(False)
                 return
 
-            for filename in sorted(template_files):
+            for filename in sorted(templates):
                 try:
-                    with open(templates_dir / filename, "r", encoding="utf-8") as f:
+                    with open(templates[filename], "r", encoding="utf-8") as f:
                         template_data = json.load(f)
                         template_name = template_data.get("name", Path(filename).stem)
                         action = self.templates_menu.addAction(template_name)

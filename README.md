@@ -34,12 +34,18 @@ Go to the **[📥 Latest Releases Page](https://github.com/ahmedthebest31/ImageT
 ### 1. ⚙️ Installed Version (Recommended)
 - 💾 Download the official Windows `ImageType_Setup.exe` installer.
 - 🛠️ Run the installer to register the program safely on your system environment.
-- 📂 In this mode, all your editable assets (languages, templates, fonts, themes) are stored and safely managed under your user documents folder: `Documents/Ahmed Samy/ImageType/`.
 
 ### 2. 🧳 Portable Version
 - 📦 Download the portable compressed archive file.
-- 📂 Extract the directory anywhere on your computer or USB drive.
-- 📁 The archive already holds the program folder with a `data` folder beside the executable. Edit the files in `data` to change languages, themes, fonts or templates; a portable copy keeps its settings there and never writes to your Documents folder.
+- 📂 Extract the directory anywhere on your computer or USB drive and run `ImageType/ImageType.exe`. Nothing has to be beside it: everything the program needs travels inside the folder, so it works from a USB stick or a different drive.
+
+### 📂 Where your own files go
+Your templates and settings live in one place, whatever way you run the program:
+- Windows: `%APPDATA%\ImageType`
+- macOS: `~/Library/Application Support/ImageType`
+- Linux: `~/.local/share/imagetype`
+
+The program creates that folder itself and never writes next to the executable, so moving or updating the program cannot lose your work. The languages, themes, fonts and sample templates that ship with it are inside the program folder and are read-only; the templates you save yourself go in the folder above.
 
 ### 3. 🐧 Linux and 🍎 macOS
 - 🐧 The Linux build is produced on Ubuntu 22.04, so it runs on any distribution with glibc 2.35 or newer (Ubuntu 22.04+, Debian 12+, Fedora 36+). Unzip the archive, keep the folder together, and run `ImageType/ImageType`.
@@ -56,7 +62,7 @@ This project uses **uv** for blazing-fast, reliable Python dependency and virtua
 3. 🔄 Install dependencies and sync the virtual environment: `uv sync`
 4. 🚀 Run the application in development mode: `uv run main.py`
 5. 🏗️ Build the production folder with PyInstaller: `uv run pyinstaller --noconfirm imagetype.spec`. The result is `dist/ImageType/`, which is what the installer and the portable zip ship.
-6. ✅ Run the tests: `uv run pytest -q`, and `uv run python main.py --smoke-test` to prove the window starts.
+6. ✅ Run the tests: `uv run pytest -q`, and `uv run python main.py --smoke-test` to prove the window starts, or `uv run python main.py --self-test` to prove it can draw and save.
 
 ---
 

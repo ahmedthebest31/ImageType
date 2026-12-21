@@ -76,12 +76,10 @@ jobs:
       - name: Assemble Windows Portable
         shell: pwsh
         run: |
-          # The build is a folder; the portable zip is that folder plus the
-          # editable assets beside the executable.
-          Copy-Item -Path "dist\ImageType" -Destination "Portable" -Recurse
-          New-Item -ItemType Directory -Force -Path "Portable\data" | Out-Null
-          Copy-Item -Path "languages", "themes", "fonts", "templates" -Destination "Portable\data\" -Recurse
-          Compress-Archive -Path "Portable\*" -DestinationPath "ImageType-win-x64-Portable.zip" -Force
+          # The build is a folder and carries everything the program reads, so
+          # the portable zip is that folder and nothing beside it.
+          Compress-Archive -Path "dist\ImageType\*" -DestinationPath "ImageType-win-x64-Portable.zip" -Force
+          Get-Item "ImageType-win-x64-Portable.zip" | Select-Object Name, Length
 
       - name: Generate SHA256 Checksums
         shell: pwsh
@@ -134,12 +132,9 @@ jobs:
       - name: Assemble Linux Portable
         shell: bash
         run: |
-          mkdir -p Portable
-          cp -r dist/ImageType Portable/ImageType
-          mkdir -p Portable/ImageType/data
-          cp -r languages themes fonts templates Portable/ImageType/data/
-          cd Portable
-          zip -r ../ImageType-linux-x64.zip .
+          cd dist
+          zip -r ../ImageType-linux-x64.zip ImageType
+          ls -lh ../ImageType-linux-x64.zip
 
       - name: Generate SHA256 Checksum
         shell: bash
@@ -182,10 +177,9 @@ jobs:
       - name: Assemble macOS Portable (Self-Contained App)
         shell: bash
         run: |
-          mkdir -p dist/ImageType.app/Contents/MacOS/data
-          cp -r languages themes fonts templates dist/ImageType.app/Contents/MacOS/data/
           cd dist
           zip -r ../ImageType-mac-x64.zip ImageType.app
+          ls -lh ../ImageType-mac-x64.zip
 
       - name: Generate SHA256 Checksum
         shell: bash
