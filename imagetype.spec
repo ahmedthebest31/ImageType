@@ -64,6 +64,13 @@ _DROP = (
     '/PySide6/QtQuick',
     '/PySide6/QtQml',
     '/PySide6/QtVirtualKeyboard',
+    # Qt libraries that only those modules need. The window is plain Widgets.
+    '/Qt/lib/libQt6Quick',
+    '/Qt/lib/libQt6Qml',
+    '/Qt/lib/libQt6VirtualKeyboard',
+    '/Qt/lib/libQt6Pdf',
+    '/Qt/plugins/imageformats/libqpdf',
+    '/Qt/plugins/platformthemes/',
 )
 
 
