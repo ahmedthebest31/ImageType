@@ -1654,6 +1654,16 @@ def run_self_test(window: "ImageTextEditorApp") -> int:
             except Exception as error:  # noqa: BLE001 - the reason is the report
                 problems.append(f"{suffix}: {error}")
 
+        # The update check is the only thing that uses requests. If the build
+        # lost it, the program still starts and silently stops checking.
+        try:
+            import requests
+
+            requests.Session()
+            print("self-test: requests ok", flush=True)
+        except Exception as error:  # noqa: BLE001 - the reason is the report
+            problems.append(f"requests: {error}")
+
         icon = Path(__file__).resolve().parent / "assets" / "icon_64.png"
         if icon.exists() and QPixmap(str(icon)).isNull():
             problems.append("the window icon could not be read")

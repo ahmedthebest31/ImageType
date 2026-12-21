@@ -41,6 +41,9 @@ a = Analysis(
         'unittest', 'doctest', 'pydoc', 'pdb', 'bdb', 'profile', 'pstats',
         'xmlrpc', 'lib2to3', 'distutils', 'setuptools', 'pip', 'ensurepip',
         'test', 'sqlite3', 'dbm', 'mailbox', 'smtpd', 'smtplib',
+        # Nothing here imports it: QtNetwork's TLS backend is the only reason
+        # PyInstaller collects it, and QtNetwork goes too.
+        'cryptography',
     ],
     noarchive=False,
     optimize=0,
@@ -81,6 +84,10 @@ _DROP = (
 _DROP_LIBRARIES = (
     'libQt6Quick', 'libQt6Qml', 'libQt6VirtualKeyboard', 'libQt6Pdf',
     'Qt6Quick', 'Qt6Qml', 'Qt6VirtualKeyboard', 'Qt6Pdf',
+    # The update check is Python's requests, not Qt's network stack.
+    'libQt6Network', 'Qt6Network',
+    # GTK is only reached by the platform theme plugin, which is dropped.
+    'libgtk-3', 'libgtk', 'libgdk-3', 'libgdk_pixbuf',
 )
 
 
