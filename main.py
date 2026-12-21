@@ -210,6 +210,15 @@ LEGACY_TEMPLATE_VALUES = {
 }
 
 
+def flatten_for_jpeg(image: Image.Image) -> Image.Image:
+    """Put a transparent picture on white, because JPEG has no transparency."""
+    if image.mode != "RGBA":
+        return image.convert("RGB") if image.mode != "RGB" else image
+    background = Image.new("RGB", image.size, (255, 255, 255))
+    background.paste(image, (0, 0), image)
+    return background
+
+
 def combo_values_equal(stored: Any, wanted: Any) -> bool:
     """Compare two combo values, treating a list and a tuple as the same thing."""
     if isinstance(stored, (list, tuple)) and isinstance(wanted, (list, tuple)):
@@ -1307,11 +1316,7 @@ class ImageTextEditorApp(QMainWindow):
 
                 # For JPG, ensure image is RGB and save with quality
                 if save_path.lower().endswith((".jpg", ".jpeg")):
-                    if image.mode == 'RGBA':
-                        # Create a white background and paste the image onto it
-                        background = Image.new("RGB", image.size, (255, 255, 255))
-                        background.paste(image, (0, 0), image)
-                        image = background
+                    image = flatten_for_jpeg(image)
                     image.save(save_path, format="JPEG", quality=quality)
                 else: # For PNG and others
                     image.save(save_path, quality=quality)
