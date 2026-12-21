@@ -145,7 +145,9 @@ def test_a_size_is_restored_by_name_when_another_size_has_the_same_pixels(qapp):
     other.apply_template(saved)
 
     assert other.current_size_id() == "instagram_story"
-    assert other.image_dimensions_combo.currentText() == main.TRANSLATIONS["en"]["image_dimensions_instagram_story"]
+    # The name shown is the one in the language the window is running in.
+    expected = main.TRANSLATIONS[main.CURRENT_LANG]["image_dimensions_instagram_story"]
+    assert other.image_dimensions_combo.currentText() == expected
     window.close()
     other.close()
 

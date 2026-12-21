@@ -6,9 +6,10 @@ import shutil
 import threading
 from pathlib import Path
 from PySide6.QtWidgets import (
-    QApplication, QMainWindow, QWidget, QGridLayout, QLabel,
+    QApplication, QMainWindow, QWidget, QFormLayout, QLabel,
     QPushButton, QPlainTextEdit, QComboBox, QFileDialog, QMessageBox, QCheckBox,
-    QDialog, QVBoxLayout, QHBoxLayout, QMenu, QInputDialog, QSpinBox
+    QDialog, QVBoxLayout, QHBoxLayout, QMenu, QInputDialog, QSpinBox,
+    QScrollArea, QSplitter, QFrame
 )
 from PySide6.QtGui import QPixmap, QImage, QKeyEvent, QGuiApplication, QDesktopServices, QAction, QActionGroup, QIcon
 from PySide6.QtCore import Qt, QTimer, QUrl, QThread, Signal, QObject
@@ -864,80 +865,131 @@ class ImageTextEditorApp(QMainWindow):
             QMessageBox.critical(self, tr("dialog_title_error"), f"Could not apply theme: {e}")
 
     def setup_ui(self) -> None:
+        """One window, one column of labelled settings, the picture beside it.
+
+        Every control has a label that belongs to it, so a sighted helper can
+        see what a box does and a screen reader gets the name from the label
+        rather than from a name set in code. The settings stay in this window
+        instead of moving into a dialog: the preview has to change while they
+        are changed, and a dialog would cover the picture and add a step of
+        navigation for someone working with a keyboard and a screen reader.
+        """
         self.setup_menubar()
         central_widget = QWidget()
         self.setCentralWidget(central_widget)
-        grid_layout = QGridLayout(central_widget)
+        outer_layout = QVBoxLayout(central_widget)
 
-        # Row 0: Text Input
+        self.splitter = QSplitter(Qt.Orientation.Horizontal)
+        outer_layout.addWidget(self.splitter, 1)
+
+        settings = QWidget()
+        self.form_layout = QFormLayout(settings)
+        self.form_layout.setFieldGrowthPolicy(
+            QFormLayout.FieldGrowthPolicy.AllNonFixedFieldsGrow
+        )
+        self.form_layout.setLabelAlignment(
+            Qt.AlignmentFlag.AlignRight | Qt.AlignmentFlag.AlignVCenter
+        )
+        self.form_layout.setVerticalSpacing(4)
+
+        # The text to draw.
+        self.text_label = QLabel()
         self.text_input = AccessiblePlainTextEdit()
-        grid_layout.addWidget(self.text_input, 0, 0, 1, 2)
+        self.text_input.setMinimumHeight(130)
+        self.text_label.setBuddy(self.text_input)
+        self.form_layout.addRow(self.text_label, self.text_input)
 
-        # Row 1: Fit to Width and Font Size
-        self.load_image_button = QPushButton()
-        
-        row1_layout = QHBoxLayout()
-        self.fit_to_width_checkbox = QCheckBox()
+        # How it is drawn.
         self.font_size_label = QLabel()
         self.font_size_spinbox = QSpinBox()
         self.font_size_spinbox.setRange(14, 100)
         self.font_size_spinbox.setValue(24)
-        
-        row1_layout.addWidget(self.fit_to_width_checkbox)
-        row1_layout.addStretch()
-        row1_layout.addWidget(self.font_size_label)
-        row1_layout.addWidget(self.font_size_spinbox)
-        grid_layout.addLayout(row1_layout, 1, 0, 1, 2)
+        self.font_size_label.setBuddy(self.font_size_spinbox)
+        self.form_layout.addRow(self.font_size_label, self.font_size_spinbox)
 
-        # Row 2: Font Family and Style
+        self.font_family_label = QLabel()
         self.font_family_combo = QComboBox()
-        grid_layout.addWidget(self.font_family_combo, 2, 0)
+        self.font_family_label.setBuddy(self.font_family_combo)
+        self.form_layout.addRow(self.font_family_label, self.font_family_combo)
+
+        self.font_style_label = QLabel()
         self.font_style_combo = QComboBox()
-        grid_layout.addWidget(self.font_style_combo, 2, 1)
+        self.font_style_label.setBuddy(self.font_style_combo)
+        self.form_layout.addRow(self.font_style_label, self.font_style_combo)
 
-        # Row 3: Text Color and Position
+        self.text_color_label = QLabel()
         self.text_color_combo = QComboBox()
-        self.enable_shadow_checkbox = QCheckBox()
-        row3_left_layout = QHBoxLayout()
-        row3_left_layout.addWidget(self.text_color_combo)
-        row3_left_layout.addWidget(self.enable_shadow_checkbox)
-        grid_layout.addLayout(row3_left_layout, 3, 0)
+        self.text_color_label.setBuddy(self.text_color_combo)
+        self.form_layout.addRow(self.text_color_label, self.text_color_combo)
+
+        self.text_position_label = QLabel()
         self.text_position_combo = QComboBox()
-        grid_layout.addWidget(self.text_position_combo, 3, 1)
+        self.text_position_label.setBuddy(self.text_position_combo)
+        self.form_layout.addRow(self.text_position_label, self.text_position_combo)
 
-        # Row 4: Image Dimensions and Background Type
+        # The two choices that switch something on.
+        self.fit_to_width_checkbox = QCheckBox()
+        self.form_layout.addRow(self.fit_to_width_checkbox)
+        self.enable_shadow_checkbox = QCheckBox()
+        self.form_layout.addRow(self.enable_shadow_checkbox)
+
+        # The canvas.
+        self.image_dimensions_label = QLabel()
         self.image_dimensions_combo = QComboBox()
-        grid_layout.addWidget(self.image_dimensions_combo, 4, 0)
+        self.image_dimensions_label.setBuddy(self.image_dimensions_combo)
+        self.form_layout.addRow(self.image_dimensions_label, self.image_dimensions_combo)
+
+        self.background_type_label = QLabel()
         self.background_type_combo = QComboBox()
-        grid_layout.addWidget(self.background_type_combo, 4, 1)
+        self.background_type_label.setBuddy(self.background_type_combo)
+        self.form_layout.addRow(self.background_type_label, self.background_type_combo)
 
-        # Row 5: Load Image Button (conditionally visible)
-        grid_layout.addWidget(self.load_image_button, 5, 0, 1, 2)
-
-        # Row 6: Background Color
         self.background_color_label = QLabel()
         self.background_color_combo = QComboBox()
-        grid_layout.addWidget(self.background_color_label, 6, 0)
-        grid_layout.addWidget(self.background_color_combo, 6, 1)
+        self.background_color_label.setBuddy(self.background_color_combo)
+        self.form_layout.addRow(self.background_color_label, self.background_color_combo)
 
-        # Row 7: Image Quality and Copy
+        # Only shown when the background is a picture of the user's own.
+        self.load_image_button = QPushButton()
+        self.form_layout.addRow(self.load_image_button)
+
+        self.image_quality_label = QLabel()
         self.image_quality_combo = QComboBox()
-        grid_layout.addWidget(self.image_quality_combo, 7, 0)
+        self.image_quality_label.setBuddy(self.image_quality_combo)
+        self.form_layout.addRow(self.image_quality_label, self.image_quality_combo)
+
+        buttons = QWidget()
+        buttons_layout = QHBoxLayout(buttons)
+        buttons_layout.setContentsMargins(0, 0, 0, 0)
         self.copy_button = QPushButton()
-        grid_layout.addWidget(self.copy_button, 7, 1)
-
-        # Row 8: Generate and Save
         self.generate_image_button = QPushButton()
-        grid_layout.addWidget(self.generate_image_button, 8, 0, 1, 2)
+        buttons_layout.addWidget(self.copy_button)
+        buttons_layout.addWidget(self.generate_image_button)
+        self.form_layout.addRow(buttons)
 
-        # Image Preview (spans all rows)
+        # A small window scrolls the settings instead of cutting them off.
+        settings_scroll = QScrollArea()
+        settings_scroll.setWidgetResizable(True)
+        settings_scroll.setFrameShape(QFrame.Shape.NoFrame)
+        settings_scroll.setHorizontalScrollBarPolicy(
+            Qt.ScrollBarPolicy.ScrollBarAlwaysOff
+        )
+        settings_scroll.setWidget(settings)
+        settings_scroll.setMinimumWidth(360)
+        self.splitter.addWidget(settings_scroll)
+
+        preview_panel = QWidget()
+        preview_layout = QVBoxLayout(preview_panel)
+        preview_layout.setContentsMargins(0, 0, 0, 0)
         self.image_preview = QLabel()
         self.image_preview.setAlignment(Qt.AlignmentFlag.AlignCenter)
-        grid_layout.addWidget(self.image_preview, 0, 2, 9, 1)
+        self.image_preview.setFrameShape(QFrame.Shape.StyledPanel)
+        preview_layout.addWidget(self.image_preview)
+        self.splitter.addWidget(preview_panel)
 
-        grid_layout.setColumnStretch(0, 1)
-        grid_layout.setColumnStretch(1, 1)
-        grid_layout.setColumnStretch(2, 2)
+        self.splitter.setStretchFactor(0, 0)
+        self.splitter.setStretchFactor(1, 1)
+        self.splitter.setSizes([430, 570])
 
         # A line of text that says what just happened, for anyone who cannot see
         # the preview change. It is announced, not only displayed.
@@ -945,7 +997,7 @@ class ImageTextEditorApp(QMainWindow):
         self.status_label.setWordWrap(True)
         self.status_label.setAccessibleName(tr("status_label_name"))
         self.status_label.setFocusPolicy(Qt.FocusPolicy.NoFocus)
-        grid_layout.addWidget(self.status_label, 9, 0, 1, 3)
+        outer_layout.addWidget(self.status_label)
 
         self.announce_timer = QTimer(self)
         self.announce_timer.setSingleShot(True)
@@ -970,11 +1022,19 @@ class ImageTextEditorApp(QMainWindow):
 
     def retranslate_ui(self) -> None:
         self.setWindowTitle(tr("app_title"))
+        self.text_label.setText(tr("text_label"))
         self.text_input.setPlaceholderText(tr("text_input_placeholder"))
         self.load_image_button.setText(tr("load_image_button"))
         self.fit_to_width_checkbox.setText(tr("fit_to_width_checkbox"))
         self.font_size_label.setText(tr("font_size_label"))
         self.font_size_spinbox.setAccessibleName(tr("font_size_label"))
+        self.font_family_label.setText(tr("font_family_combo_label"))
+        self.font_style_label.setText(tr("font_style_combo_label"))
+        self.text_color_label.setText(tr("text_color_combo_label"))
+        self.text_position_label.setText(tr("text_position_combo_label"))
+        self.image_dimensions_label.setText(tr("image_dimensions_combo_label"))
+        self.background_type_label.setText(tr("background_type_combo_label"))
+        self.image_quality_label.setText(tr("image_quality_combo_label"))
         self.enable_shadow_checkbox.setText(tr("enable_shadow_checkbox"))
         self.enable_shadow_checkbox.setAccessibleName(tr("enable_shadow_checkbox"))
 

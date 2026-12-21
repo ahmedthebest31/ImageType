@@ -161,5 +161,6 @@
     "image_dimensions_youtube_thumbnail": "صورة مصغرة على يوتيوب (1280x720)",
     "image_dimensions_youtube_shorts": "يوتيوب شورتس (1080x1920)",
     "image_dimensions_x_post": "منشور X (1600x900)",
-    "image_dimensions_linkedin_post": "منشور لينكدإن (1200x627)"
+    "image_dimensions_linkedin_post": "منشور لينكدإن (1200x627)",
+    "text_label": "النص"
 }
