@@ -106,7 +106,10 @@ jobs:
             Remove-Item test.log -ErrorAction SilentlyContinue
             $process = Start-Process -FilePath "dist\ImageType\ImageType.exe" `
               -ArgumentList $test -PassThru
-            $deadline = (Get-Date).AddSeconds(90)
+            # The first start of a fresh 120 MB folder on a runner can sit
+            # behind an antivirus scan before the program's own code runs at
+            # all, so the limit is generous: the log says where it got to.
+            $deadline = (Get-Date).AddSeconds(240)
             while (-not $process.HasExited -and (Get-Date) -lt $deadline) {
               Start-Sleep -Milliseconds 500
             }
@@ -114,7 +117,7 @@ jobs:
             if (-not $exited) { $process.Kill() }
             Write-Host "$test exited: $exited"
             if (Test-Path test.log) { Get-Content test.log }
-            if (-not $exited) { throw "$test did not exit within 90 seconds" }
+            if (-not $exited) { throw "$test did not exit within 240 seconds" }
             if ($process.ExitCode -ne 0) { throw "the built program failed $test" }
           }
 
