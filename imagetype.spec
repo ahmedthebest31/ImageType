@@ -112,7 +112,7 @@ exe = EXE(
     name='ImageType',
     debug=False,
     bootloader_ignore_signals=False,
-    strip=False,
+    strip=True,
     # No UPX: it trips antivirus scanners and slows the first launch.
     upx=False,
     upx_exclude=[],
@@ -131,7 +131,7 @@ coll = COLLECT(
     exe,
     a.binaries,
     a.datas,
-    strip=False,
+    strip=True,
     upx=False,
     upx_exclude=[],
     name='ImageType',
