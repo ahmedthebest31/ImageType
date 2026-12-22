@@ -101,11 +101,11 @@ jobs:
           # PowerShell does not wait for a windowed program. Each run gets a
           # time limit of its own: a program that never exits would otherwise
           # hold the job until the runner gives up hours later.
-          $env:IMAGETYPE_TEST_LOG = "$PWD\test.log"
+          Write-Host "log path from the environment: $env:IMAGETYPE_TEST_LOG"
           foreach ($test in @("--smoke-test", "--self-test")) {
             Remove-Item test.log -ErrorAction SilentlyContinue
             $process = Start-Process -FilePath "dist\ImageType\ImageType.exe" `
-              -ArgumentList $test -PassThru
+              -ArgumentList $test, "--test-log=test.log" -PassThru
             # The first start of a fresh 120 MB folder on a runner can sit
             # behind an antivirus scan before the program's own code runs at
             # all, so the limit is generous: the log says where it got to.

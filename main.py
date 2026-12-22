@@ -7,7 +7,15 @@ import tempfile
 # The first thing this file does, so a build that never reaches its own window
 # can still be told apart from a build that never started. Only a test run that
 # named a log file writes it.
-_EARLY_LOG = os.environ.get("IMAGETYPE_TEST_LOG")
+def _test_log_path() -> str:
+    """Where a test run asked for its log, by argument or by environment."""
+    for argument in sys.argv[1:]:
+        if argument.startswith("--test-log="):
+            return argument.split("=", 1)[1]
+    return os.environ.get("IMAGETYPE_TEST_LOG", "")
+
+
+_EARLY_LOG = _test_log_path()
 if _EARLY_LOG:
     try:
         with open(_EARLY_LOG, "a", encoding="utf-8") as _handle:
@@ -1731,7 +1739,7 @@ def say(message: str) -> None:
         print(message, flush=True)
     except Exception:
         pass
-    log_path = os.environ.get("IMAGETYPE_TEST_LOG")
+    log_path = _test_log_path()
     if not log_path:
         return
     try:
