@@ -98,12 +98,22 @@ jobs:
         shell: pwsh
         run: |
           # A windowed build has no console, so the exit code is the result, and
-          # PowerShell does not wait for a windowed program: Start-Process -Wait
-          # is what makes the code mean anything.
+          # PowerShell does not wait for a windowed program. Each run gets a
+          # time limit of its own: a program that never exits would otherwise
+          # hold the job until the runner gives up hours later.
           foreach ($test in @("--smoke-test", "--self-test")) {
+            $out = "$test.out"
+            $err = "$test.err"
             $process = Start-Process -FilePath "dist\ImageType\ImageType.exe" `
-              -ArgumentList $test -PassThru -Wait
+              -ArgumentList $test -PassThru `
+              -RedirectStandardOutput $out -RedirectStandardError $err
+            if (-not $process.WaitForExit(90000)) {
+              $process.Kill()
+              Get-Content $out, $err -ErrorAction SilentlyContinue
+              throw "$test did not exit within 90 seconds"
+            }
             Write-Host "$test exit code: $($process.ExitCode)"
+            Get-Content $out, $err -ErrorAction SilentlyContinue
             if ($process.ExitCode -ne 0) { throw "the built program failed $test" }
           }
 

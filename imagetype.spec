@@ -118,7 +118,10 @@ exe = EXE(
     upx_exclude=[],
     runtime_tmpdir=None,
     console=False,
-    disable_windowed_traceback=False,
+    # A crash dialog is no use to the user this program is written for, and it
+    # hangs any script that starts the program: the traceback goes to stderr
+    # instead, where it can be read and attached to a bug report.
+    disable_windowed_traceback=True,
     argv_emulation=False,
     target_arch=None,
     codesign_identity=None,
