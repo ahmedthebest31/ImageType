@@ -129,6 +129,40 @@ THEMES_DIR = str(PathProvider.get_themes_dir())
 TRANSLATIONS = {}
 CURRENT_LANG = "en"
 
+def available_languages() -> list[str]:
+    """The language files that ship with the program."""
+    try:
+        return sorted(
+            path.stem for path in Path(LANGUAGES_DIR).iterdir() if path.suffix == ".json"
+        )
+    except OSError:
+        return ["en"]
+
+
+def system_language() -> str:
+    """The language the system is set to, when the program ships it."""
+    try:
+        from PySide6.QtCore import QLocale
+
+        name = QLocale.system().name() or ""
+    except Exception:
+        name = ""
+    code = name.split("_")[0].lower()
+    return code if code in available_languages() else "en"
+
+
+def resolve_language(preference: str) -> str:
+    """The language to run in, given what the user chose.
+
+    "system" follows the operating system, and falls back to English when the
+    system speaks a language this program does not ship.
+    """
+    if preference == "system":
+        return system_language()
+    languages = available_languages()
+    return preference if preference in languages else "en"
+
+
 def load_config() -> Dict[str, Any]:
     config_path = Path(CONFIG_FILE)
     if config_path.exists():
@@ -541,9 +575,13 @@ class ImageTextEditorApp(QMainWindow):
 
         global CURRENT_LANG
         config = load_config()
-        CURRENT_LANG = config.get("language", "en")
+        # Dark and English stay the defaults on a fresh install: a system that
+        # is set up badly should not hand the user a look that is broken.
+        self.theme_preference = config.get("theme", "dark_theme.qss")
+        self.language_preference = config.get("language", "en")
+        CURRENT_LANG = resolve_language(self.language_preference)
 
-        self.apply_theme(config.get("theme", "dark_theme.qss"))
+        self.apply_theme(self.theme_preference)
         apply_layout_direction(QApplication.instance(), CURRENT_LANG)
 
         self.setWindowTitle(tr("app_title"))
@@ -596,6 +634,16 @@ class ImageTextEditorApp(QMainWindow):
 
         lang_group = QActionGroup(self)
         lang_group.setExclusive(True)
+
+        system_language_action = self.language_menu.addAction(tr("language_system"))
+        system_language_action.setCheckable(True)
+        system_language_action.triggered.connect(
+            lambda checked: self.change_language("system")
+        )
+        lang_group.addAction(system_language_action)
+        if self.language_preference == "system":
+            system_language_action.setChecked(True)
+
         for lang_code, translations in sorted(TRANSLATIONS.items()):
             lang_name = translations.get("lang_name", lang_code)
             action = self.language_menu.addAction(lang_name)
@@ -844,6 +892,13 @@ class ImageTextEditorApp(QMainWindow):
         theme_group = QActionGroup(self)
         theme_group.setExclusive(True)
 
+        system_action = self.themes_menu.addAction(tr("theme_system"))
+        system_action.setCheckable(True)
+        system_action.triggered.connect(lambda checked: self.change_theme("system"))
+        theme_group.addAction(system_action)
+        if current_theme == "system":
+            system_action.setChecked(True)
+
         try:
             themes_dir = Path(THEMES_DIR)
             if themes_dir.exists():
@@ -873,6 +928,11 @@ class ImageTextEditorApp(QMainWindow):
         save_config(config)
 
     def apply_theme(self, theme_file: str) -> None:
+        if theme_file == "system":
+            # No stylesheet at all: Qt then draws with the platform's own
+            # colours, so the program follows the system's light or dark look.
+            QApplication.instance().setStyleSheet("")
+            return
         theme_path = Path(THEMES_DIR) / theme_file
         try:
             with open(theme_path, "r", encoding="utf-8") as f:
@@ -1200,13 +1260,15 @@ class ImageTextEditorApp(QMainWindow):
         about_dialog.exec()
 
     def change_language(self, lang_code: str) -> None:
+        """Switch language, or follow the system's ("system")."""
         global CURRENT_LANG
-        CURRENT_LANG = lang_code
+        self.language_preference = lang_code
+        CURRENT_LANG = resolve_language(lang_code)
         config = load_config()
         config["language"] = lang_code
         save_config(config)
         load_translations()
-        apply_layout_direction(QApplication.instance(), lang_code)
+        apply_layout_direction(QApplication.instance(), CURRENT_LANG)
         self.retranslate_ui()
         self.load_templates_to_menu()
         self.load_themes_to_menu()

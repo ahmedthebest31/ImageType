@@ -168,5 +168,7 @@
     "image_dimensions_four_by_three": "4:3 (1024x768)",
     "image_dimensions_three_by_four": "3:4 (768x1024)",
     "image_dimensions_ultrawide": "Ultra-largo (2560x1080)",
-    "image_dimensions_twitter_header": "Intestazione Twitter (1500x500)"
+    "image_dimensions_twitter_header": "Intestazione Twitter (1500x500)",
+    "theme_system": "Predefinito di sistema",
+    "language_system": "Predefinito di sistema"
 }
