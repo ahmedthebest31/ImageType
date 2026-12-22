@@ -2,7 +2,7 @@
     "name": "وسائل التواصل الاجتماعي",
     "text": "تابعني على وسائل التواصل الاجتماعي",
     "font_style": "regular",
-    "font_size": 26,
+    "font_size": 130,
     "background_type": "solid",
     "background_color": "gray",
     "text_color": "white",
@@ -16,5 +16,6 @@
     "image_quality": 100,
     "image_path": "",
     "image_dimension": "square",
-    "enable_outline": true
+    "enable_outline": true,
+    "font_size_unit": "px"
 }

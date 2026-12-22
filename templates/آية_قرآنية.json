@@ -2,7 +2,7 @@
     "name": "آية قرآنية",
     "text": "وَقُل رَّبِّ زِدْنِي عِلْمًا",
     "font_style": "quran",
-    "font_size": 30,
+    "font_size": 150,
     "background_type": "transparent",
     "background_color": "lightgreen",
     "text_color": "white",
@@ -16,5 +16,6 @@
     "image_quality": 100,
     "image_path": "",
     "image_dimension": "standard",
-    "enable_outline": true
+    "enable_outline": true,
+    "font_size_unit": "px"
 }

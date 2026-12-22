@@ -390,6 +390,15 @@ def migrate_template(template_data: Dict[str, Any]) -> Dict[str, Any]:
         except (TypeError, ValueError):
             migrated.pop("image_dimensions", None)
 
+    # The size box used to hold a fifth of what was drawn (24 meant 120), and
+    # the phone's number means the drawn size, so an old template is multiplied
+    # back to the size it always drew and marked as being in the new unit.
+    font_size = migrated.get("font_size")
+    if isinstance(font_size, int) and not isinstance(font_size, bool):
+        if migrated.get("font_size_unit") != "px":
+            migrated["font_size"] = max(10, min(200, font_size * 5))
+        migrated["font_size_unit"] = "px"
+
     # Quality used to be 95/80/65; the Android app uses 100/80/60 and the two
     # products should write the same file for the same choice.
     quality = migrated.get("image_quality")
@@ -603,6 +612,9 @@ class ImageTextEditorApp(QMainWindow):
             self.update_manager.check_for_updates(silent=True)
 
     def set_default_settings(self) -> None:
+        # The same starting point as the phone: a square canvas, Cairo, text
+        # fitted to the width.
+        self._set_combo_by_id(self.image_dimensions_combo, "square")
         self._set_combo_by_data(self.background_type_combo, "solid")
         self._set_combo_by_data(self.background_color_combo, "black")
         self._set_combo_by_data(self.text_color_combo, "white")
@@ -670,7 +682,7 @@ class ImageTextEditorApp(QMainWindow):
         self.font_style_combo.setCurrentIndex(0)
         self.fit_to_width_checkbox.setChecked(False)
         self.image_dimensions_combo.setCurrentIndex(0)
-        self.enable_shadow_checkbox.setChecked(False)
+        self.enable_shadow_checkbox.setChecked(True)
         self.loaded_image = None
         self.current_image_path = ""
         
@@ -736,6 +748,7 @@ class ImageTextEditorApp(QMainWindow):
             "text": self.text_input.toPlainText(),
             "font_style": self.font_style_combo.currentData(),
             "font_size": self.font_size_spinbox.value(),
+            "font_size_unit": "px",
             "background_type": self.background_type_combo.currentData(),
             "background_color": self.background_color_combo.currentData(),
             "text_color": self.text_color_combo.currentData(),
@@ -982,8 +995,10 @@ class ImageTextEditorApp(QMainWindow):
         # How it is drawn.
         self.font_size_label = QLabel()
         self.font_size_spinbox = QSpinBox()
-        self.font_size_spinbox.setRange(14, 100)
-        self.font_size_spinbox.setValue(24)
+        # The same numbers the phone offers, and the number means the same
+        # thing: the height the text is drawn at, not a fifth of it.
+        self.font_size_spinbox.setRange(10, 200)
+        self.font_size_spinbox.setValue(60)
         self.font_size_label.setBuddy(self.font_size_spinbox)
         self.form_layout.addRow(self.font_size_label, self.font_size_spinbox)
 
@@ -1009,8 +1024,10 @@ class ImageTextEditorApp(QMainWindow):
 
         # The two choices that switch something on.
         self.fit_to_width_checkbox = QCheckBox()
+        self.fit_to_width_checkbox.setChecked(True)
         self.form_layout.addRow(self.fit_to_width_checkbox)
         self.enable_shadow_checkbox = QCheckBox()
+        self.enable_shadow_checkbox.setChecked(True)
         self.form_layout.addRow(self.enable_shadow_checkbox)
         self.enable_outline_checkbox = QCheckBox()
         self.enable_outline_checkbox.setChecked(True)
@@ -1124,8 +1141,8 @@ class ImageTextEditorApp(QMainWindow):
         self.enable_outline_checkbox.setText(tr("enable_outline_checkbox"))
         self.enable_outline_checkbox.setAccessibleName(tr("enable_outline_checkbox"))
 
-        self._populate_font_style_combo()
         self._populate_font_family_combo()
+        self._populate_font_style_combo()
 
         self._populate_combo(
             self.text_color_combo,
@@ -1209,7 +1226,8 @@ class ImageTextEditorApp(QMainWindow):
         if current_text:
             self.font_family_combo.setCurrentText(current_text)
         else:
-            self.font_family_combo.setCurrentText("Amiri")
+            # The phone starts in Cairo, which ships here too.
+            self.font_family_combo.setCurrentText("Cairo")
 
     def on_font_family_changed(self, family: Optional[str] = None) -> None:
         self._populate_font_style_combo()
@@ -1308,7 +1326,7 @@ class ImageTextEditorApp(QMainWindow):
             "enable_shadow": self.enable_shadow_checkbox.isChecked(),
             "enable_outline": self.enable_outline_checkbox.isChecked(),
             "text_position": self.text_position_combo.currentData(),
-            "font_size": self.font_size_spinbox.value() * 5
+            "font_size": self.font_size_spinbox.value()
         }
 
     def _dispatch_thread(self, action: str = "preview") -> None:

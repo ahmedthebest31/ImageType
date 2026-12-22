@@ -2,7 +2,7 @@
     "name": "أعلان بصيط",
     "text": "إعلان بسيط",
     "font_style": "bold",
-    "font_size": 32,
+    "font_size": 160,
     "background_type": "solid",
     "background_color": "lightblue",
     "text_color": "white",
@@ -16,5 +16,6 @@
     "image_quality": 100,
     "image_path": "",
     "image_dimension": "standard",
-    "enable_outline": true
+    "enable_outline": true,
+    "font_size_unit": "px"
 }
