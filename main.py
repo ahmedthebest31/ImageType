@@ -1712,10 +1712,21 @@ def say(message: str) -> None:
     print raises there. Inside a Qt slot that exception stops the slot, which is
     how the smoke test came to run for ever instead of quitting: the print
     raised and the quit after it never ran.
+
+    A test run can also name a file in IMAGETYPE_TEST_LOG, so a build that has
+    no console can still be followed step by step from outside.
     """
     try:
         print(message, flush=True)
     except Exception:
+        pass
+    log_path = os.environ.get("IMAGETYPE_TEST_LOG")
+    if not log_path:
+        return
+    try:
+        with open(log_path, "a", encoding="utf-8") as handle:
+            handle.write(message + "\n")
+    except OSError:
         return
 
 
@@ -1805,19 +1816,24 @@ def main() -> None:
         )
     window = ImageTextEditorApp(check_updates=not (smoke_test or self_test))
     window.show()
+    if smoke_test or self_test:
+        say("test: window shown")
     if self_test:
         # The exit code is what a build script can check: a windowed build on
         # Windows has no console to print to. The window is closed before the
         # process ends, because a render thread still running at that moment
         # takes the process down with it instead of letting it exit.
         code = run_self_test(window)
+        say("self-test: closing the window")
         window.close()
+        say(f"self-test: exiting with {code}")
         sys.exit(code)
     if smoke_test:
 
         def _finish_smoke_test() -> None:
-            say("smoke-test: window shown")
+            say("smoke-test: timer fired")
             window.close()
+            say("smoke-test: window closed")
             app.quit()
 
         QTimer.singleShot(1500, _finish_smoke_test)

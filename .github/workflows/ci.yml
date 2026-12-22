@@ -101,19 +101,20 @@ jobs:
           # PowerShell does not wait for a windowed program. Each run gets a
           # time limit of its own: a program that never exits would otherwise
           # hold the job until the runner gives up hours later.
+          $env:IMAGETYPE_TEST_LOG = "$PWD\test.log"
           foreach ($test in @("--smoke-test", "--self-test")) {
-            $out = "$test.out"
-            $err = "$test.err"
+            Remove-Item test.log -ErrorAction SilentlyContinue
             $process = Start-Process -FilePath "dist\ImageType\ImageType.exe" `
-              -ArgumentList $test -PassThru `
-              -RedirectStandardOutput $out -RedirectStandardError $err
-            if (-not $process.WaitForExit(90000)) {
-              $process.Kill()
-              Get-Content $out, $err -ErrorAction SilentlyContinue
-              throw "$test did not exit within 90 seconds"
+              -ArgumentList $test -PassThru
+            $deadline = (Get-Date).AddSeconds(90)
+            while (-not $process.HasExited -and (Get-Date) -lt $deadline) {
+              Start-Sleep -Milliseconds 500
             }
-            Write-Host "$test exit code: $($process.ExitCode)"
-            Get-Content $out, $err -ErrorAction SilentlyContinue
+            $exited = $process.HasExited
+            if (-not $exited) { $process.Kill() }
+            Write-Host "$test exited: $exited"
+            if (Test-Path test.log) { Get-Content test.log }
+            if (-not $exited) { throw "$test did not exit within 90 seconds" }
             if ($process.ExitCode -ne 0) { throw "the built program failed $test" }
           }
 
