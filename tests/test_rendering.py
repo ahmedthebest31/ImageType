@@ -160,3 +160,13 @@ def test_fitted_text_never_runs_off_the_picture(qapp):
             assert set(right) == {(255, 255, 255)}, dims
     finally:
         window.close()
+
+
+def test_the_self_test_leaves_no_render_thread_running(qapp):
+    """A thread still running when the process ends takes it down with it."""
+    window = main.ImageTextEditorApp(check_updates=False)
+    try:
+        assert main.run_self_test(window) == 0
+    finally:
+        window.close()
+    assert not window.processing_thread.isRunning()

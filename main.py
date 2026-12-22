@@ -1781,7 +1781,9 @@ def main() -> None:
     self_test = "--self-test" in arguments
     app = QApplication(sys.argv)
     load_translations()
-    if TRANSLATION_ERRORS and not smoke_test:
+    # A modal warning in a test run would wait for a click nobody can give, so
+    # the tests go ahead and report the problem through their exit code.
+    if TRANSLATION_ERRORS and not (smoke_test or self_test):
         QMessageBox.warning(
             None,
             "ImageType",
@@ -1791,12 +1793,17 @@ def main() -> None:
     window.show()
     if self_test:
         # The exit code is what a build script can check: a windowed build on
-        # Windows has no console to print to.
-        sys.exit(run_self_test(window))
+        # Windows has no console to print to. The window is closed before the
+        # process ends, because a render thread still running at that moment
+        # takes the process down with it instead of letting it exit.
+        code = run_self_test(window)
+        window.close()
+        sys.exit(code)
     if smoke_test:
 
         def _finish_smoke_test() -> None:
             print("smoke-test: window shown", flush=True)
+            window.close()
             app.quit()
 
         QTimer.singleShot(1500, _finish_smoke_test)
