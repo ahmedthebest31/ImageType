@@ -340,6 +340,18 @@ def color_value(name: Any) -> str:
     return COLORS.get(name.strip().lower(), name)
 
 
+def outline_width_for(font_size: int, enabled: bool = True) -> int:
+    """The outline thickness for a text size.
+
+    The phone draws the outline at 8% of the text size, so it stays proportional
+    from a caption to a headline. A fixed width looked heavy on small text and
+    disappeared on large text.
+    """
+    if not enabled:
+        return 0
+    return max(1, round(font_size * 0.08))
+
+
 def is_light_color(name: Any) -> bool:
     return isinstance(name, str) and name.strip().lower() in LIGHT_COLORS
 
@@ -1570,8 +1582,9 @@ class ImageTextEditorApp(QMainWindow):
         # light colour, light on a dark one, which is what the Android app does.
         fill_color = color_value(text_color)
         stroke_color = "#000000" if is_light_color(text_color) else "#FFFFFF"
-        # The phone offers the outline as a choice, so the desktop does too.
-        outline_width = 2 if enable_outline else 0
+        # The phone offers the outline as a choice, so the desktop does too,
+        # and it is as thick as the phone draws it for this size.
+        outline_width = outline_width_for(best_size, enable_outline)
         
         if enable_shadow:
             shadow_color = (0, 0, 0, 128) if is_light_color(text_color) else (255, 255, 255, 128)
@@ -1646,8 +1659,9 @@ class ImageTextEditorApp(QMainWindow):
         # light colour, light on a dark one, which is what the Android app does.
         fill_color = color_value(text_color)
         stroke_color = "#000000" if is_light_color(text_color) else "#FFFFFF"
-        # The phone offers the outline as a choice, so the desktop does too.
-        outline_width = 2 if enable_outline else 0
+        # The phone offers the outline as a choice, so the desktop does too,
+        # and it is as thick as the phone draws it for this size.
+        outline_width = outline_width_for(font_size, enable_outline)
         
         if enable_shadow:
             shadow_color = (0, 0, 0, 128) if is_light_color(text_color) else (255, 255, 255, 128)

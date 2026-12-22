@@ -178,3 +178,12 @@ def test_the_quality_names_show_the_percentage_like_the_phone(qapp):
         assert texts == ["100% (High)", "80% (Medium)", "60% (Low)"]
     finally:
         window.close()
+
+
+def test_the_outline_is_as_thick_as_the_phone_draws_it():
+    """8% of the text size, so it scales with the text instead of being fixed."""
+    assert main.outline_width_for(20) == 2
+    assert main.outline_width_for(60) == 5
+    assert main.outline_width_for(200) == 16
+    assert main.outline_width_for(200, enabled=False) == 0
+    assert main.outline_width_for(4) == 1
