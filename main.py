@@ -3,6 +3,17 @@ import re
 import sys
 import json
 import tempfile
+
+# The first thing this file does, so a build that never reaches its own window
+# can still be told apart from a build that never started. Only a test run that
+# named a log file writes it.
+_EARLY_LOG = os.environ.get("IMAGETYPE_TEST_LOG")
+if _EARLY_LOG:
+    try:
+        with open(_EARLY_LOG, "a", encoding="utf-8") as _handle:
+            _handle.write("start: module imported\n")
+    except OSError:
+        pass
 import shutil
 import threading
 from pathlib import Path
@@ -1804,8 +1815,11 @@ def main() -> None:
     arguments = sys.argv[1:]
     smoke_test = "--smoke-test" in arguments
     self_test = "--self-test" in arguments
+    say("start: main entered")
     app = QApplication(sys.argv)
+    say("start: application created")
     load_translations()
+    say("start: translations loaded")
     # A modal warning in a test run would wait for a click nobody can give, so
     # the tests go ahead and report the problem through their exit code.
     if TRANSLATION_ERRORS and not (smoke_test or self_test):
@@ -1815,6 +1829,7 @@ def main() -> None:
             tr("msg_translations_missing", TRANSLATION_ERRORS[0]),
         )
     window = ImageTextEditorApp(check_updates=not (smoke_test or self_test))
+    say("start: window built")
     window.show()
     if smoke_test or self_test:
         say("test: window shown")
