@@ -170,3 +170,18 @@ def test_the_self_test_leaves_no_render_thread_running(qapp):
     finally:
         window.close()
     assert not window.processing_thread.isRunning()
+
+
+def test_nothing_the_program_says_can_stop_it(qapp, monkeypatch):
+    """A windowed build has no stdout, and a print that raises in a slot stops it.
+
+    That is how --smoke-test came to run for ever on Windows: the print raised
+    inside the timer, so the quit after it never ran.
+    """
+    monkeypatch.setattr("sys.stdout", None)
+    main.say("this goes nowhere and must not raise")
+    window = main.ImageTextEditorApp(check_updates=False)
+    try:
+        assert main.run_self_test(window) == 0
+    finally:
+        window.close()

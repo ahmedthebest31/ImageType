@@ -964,7 +964,7 @@ class ImageTextEditorApp(QMainWindow):
                 style_sheet = f.read()
             QApplication.instance().setStyleSheet(style_sheet)
         except FileNotFoundError:
-            print(f"Warning: Theme file not found at {theme_path}. Using default.")
+            say(f"Warning: Theme file not found at {theme_path}. Using default.")
             QApplication.instance().setStyleSheet("")
         except Exception as e:
             QMessageBox.critical(self, tr("dialog_title_error"), f"Could not apply theme: {e}")
@@ -1361,7 +1361,7 @@ class ImageTextEditorApp(QMainWindow):
         try:
             self.render_failed.emit(message)
         except Exception:
-            print(f"[Error] {message}")
+            say(f"[Error] {message}")
 
     # -- talking to a screen reader -----------------------------------------
     def announce(self, text: str) -> None:
@@ -1399,7 +1399,7 @@ class ImageTextEditorApp(QMainWindow):
 
     def on_render_failed(self, message: str) -> None:
         """A failed render says so once; it must not spam a dialog per keystroke."""
-        print(f"[Error] Could not draw the preview: {message}")
+        say(f"[Error] Could not draw the preview: {message}")
         self.announce(tr("msg_render_failed", message))
 
     def on_image_processed(self, image: Image.Image, qimage: QImage, action: str) -> None:
@@ -1705,6 +1705,20 @@ class ImageTextEditorApp(QMainWindow):
                 self.announce(tr("msg_could_not_save_image", e))
                 QMessageBox.critical(self, tr("dialog_title_error"), tr("msg_could_not_save_image", e))
 
+def say(message: str) -> None:
+    """Write a line if there is anywhere to write it.
+
+    A windowed build started without a console has no stdout at all, so a plain
+    print raises there. Inside a Qt slot that exception stops the slot, which is
+    how the smoke test came to run for ever instead of quitting: the print
+    raised and the quit after it never ran.
+    """
+    try:
+        print(message, flush=True)
+    except Exception:
+        return
+
+
 def run_self_test(window: "ImageTextEditorApp") -> int:
     """Draw a picture, save it in both formats, and read it back.
 
@@ -1748,7 +1762,7 @@ def run_self_test(window: "ImageTextEditorApp") -> int:
                 if QImage(str(target)).isNull():
                     problems.append(f"{suffix}: Qt could not read the file back")
                     continue
-                print(f"self-test: {suffix} {image.size[0]}x{image.size[1]} ok", flush=True)
+                say(f"self-test: {suffix} {image.size[0]}x{image.size[1]} ok")
             except Exception as error:  # noqa: BLE001 - the reason is the report
                 problems.append(f"{suffix}: {error}")
 
@@ -1758,7 +1772,7 @@ def run_self_test(window: "ImageTextEditorApp") -> int:
             import requests
 
             requests.Session()
-            print("self-test: requests ok", flush=True)
+            say("self-test: requests ok")
         except Exception as error:  # noqa: BLE001 - the reason is the report
             problems.append(f"requests: {error}")
 
@@ -1767,8 +1781,8 @@ def run_self_test(window: "ImageTextEditorApp") -> int:
             problems.append("the window icon could not be read")
 
     for problem in problems:
-        print(f"self-test: {problem}", flush=True)
-    print("self-test: ok" if not problems else "self-test: failed", flush=True)
+        say(f"self-test: {problem}")
+    say("self-test: ok" if not problems else "self-test: failed")
     return 0 if not problems else 1
 
 
@@ -1802,7 +1816,7 @@ def main() -> None:
     if smoke_test:
 
         def _finish_smoke_test() -> None:
-            print("smoke-test: window shown", flush=True)
+            say("smoke-test: window shown")
             window.close()
             app.quit()
 
