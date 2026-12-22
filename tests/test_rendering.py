@@ -134,3 +134,29 @@ def test_the_self_test_fails_when_nothing_is_drawn(qapp, monkeypatch, capsys):
         assert "self-test: failed" in capsys.readouterr().out
     finally:
         window.close()
+
+
+def test_fitted_text_never_runs_off_the_picture(qapp):
+    """A word that cannot be wrapped used to be sized by height alone."""
+    window = main.ImageTextEditorApp(check_updates=False)
+    try:
+        for dims in ((200, 200), (1080, 1080)):
+            image = window.create_image(
+                text="ImageType",
+                background_type="solid",
+                img_dims=dims,
+                bg_color="white",
+                loaded_image=None,
+                font_family="Amiri",
+                font_style="bold",
+                text_color="black",
+                fit_to_width=True,
+                text_position="center",
+            ).convert("RGB")
+            width, height = image.size
+            left = [image.getpixel((0, y)) for y in range(0, height, 7)]
+            right = [image.getpixel((width - 1, y)) for y in range(0, height, 7)]
+            assert set(left) == {(255, 255, 255)}, dims
+            assert set(right) == {(255, 255, 255)}, dims
+    finally:
+        window.close()

@@ -1535,18 +1535,22 @@ class ImageTextEditorApp(QMainWindow):
         high_size = 1000
         best_size = low_size
 
+        def fits(size: int) -> bool:
+            """Both ways: a long word cannot be wrapped, so height alone is not enough."""
+            try:
+                candidate = ImageFont.truetype(font_identifier, size)
+            except IOError:
+                candidate = ImageFont.truetype(self.font_paths.get("regular"), size)
+            wrapped = self.wrap_text(draw, text, candidate, target_width)
+            shaped = get_display(arabic_reshaper.reshape(wrapped))
+            left, top, right, bottom = draw.multiline_textbbox(
+                (0, 0), shaped, font=candidate, align="center"
+            )
+            return (bottom - top) < (img_height - (2 * margin)) and (right - left) <= target_width
+
         while low_size <= high_size:
             mid_size = (low_size + high_size) // 2
-            try:
-                font = ImageFont.truetype(font_identifier, mid_size)
-            except IOError:
-                font = ImageFont.truetype(self.font_paths.get("regular"), mid_size)
-
-            wrapped_text = self.wrap_text(draw, text, font, target_width)
-            reshaped_text = get_display(arabic_reshaper.reshape(wrapped_text))
-            text_height = draw.multiline_textbbox((0,0), reshaped_text, font=font, align="center")[3]
-
-            if text_height < img_height - (2 * margin):
+            if fits(mid_size):
                 best_size = mid_size
                 low_size = mid_size + 1
             else:
