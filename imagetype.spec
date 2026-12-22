@@ -17,6 +17,10 @@ from version import APP_VERSION  # noqa: E402
 
 is_windows = sys.platform == "win32"
 is_macos = sys.platform == "darwin"
+# Stripping is a Linux saving only. On Windows the build is left alone: the
+# strip tool that happens to be on a Windows PATH is not for PE files, and a
+# stripped Windows build did not start at all.
+is_linux = sys.platform.startswith("linux")
 
 a = Analysis(
     ['main.py'],
