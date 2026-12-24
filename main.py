@@ -9,7 +9,7 @@ from PySide6.QtWidgets import (
 )
 from PySide6.QtGui import QPixmap, QImage, QKeyEvent, QGuiApplication, QDesktopServices, QAction, QActionGroup, QFontDatabase, QIcon
 from PySide6.QtCore import Qt, QUrl, QThread, Signal, QObject
-from PIL import Image, ImageDraw, ImageFont
+from PIL import Image, ImageDraw, ImageFilter, ImageFont
 from PIL.ImageQt import ImageQt
 from typing import Optional, Dict, Any, Tuple
 import arabic_reshaper
@@ -20,6 +20,14 @@ GITHUB_VERSION_URL = "https://raw.githubusercontent.com/ahmedthebest31/ImageType
 GITHUB_RELEASES_URL = "https://github.com/ahmedthebest31/ImageType/releases"
 GITHUB_URL = "https://github.com/ahmedthebest31/ImageType"
 LINKEDIN_URL = "https://www.linkedin.com/in/ahmedthebest"
+
+# Drop shadow, as fractions of the font size so it scales from a caption to a headline.
+# Same proportions and colour as the Android app (ImageGenerator.kt), so both builds
+# draw the same shadow: blurred, offset down and to the right, 65% black.
+SHADOW_BLUR_RATIO = 0.08
+SHADOW_DX_RATIO = 0.02
+SHADOW_DY_RATIO = 0.04
+SHADOW_COLOR = (0, 0, 0, 166)
 
 class PathProvider:
     @staticmethod
@@ -815,13 +823,14 @@ class ImageTextEditorApp(QMainWindow):
             font_family = "Amiri"
 
         if fit_to_width:
-            self.draw_text_fit_to_width(draw, text, font_identifier, text_color, image.size, enable_shadow)
+            self.draw_text_fit_to_width(image, text, font_identifier, text_color, image.size, enable_shadow)
         else:
-            self.draw_text_at_position(draw, text, font_identifier, text_color, image.size, text_position, font_size, enable_shadow)
+            self.draw_text_at_position(image, text, font_identifier, text_color, image.size, text_position, font_size, enable_shadow)
 
         return image
 
-    def draw_text_fit_to_width(self, draw: ImageDraw.ImageDraw, text: str, font_identifier: str, text_color: str, image_size: Tuple[int, int], enable_shadow: bool = False) -> None:
+    def draw_text_fit_to_width(self, image: Image.Image, text: str, font_identifier: str, text_color: str, image_size: Tuple[int, int], enable_shadow: bool = False) -> None:
+        draw = ImageDraw.Draw(image)
         img_width, img_height = image_size
         margin = int(img_width * 0.05)
         target_width = img_width - (2 * margin)
@@ -860,12 +869,58 @@ class ImageTextEditorApp(QMainWindow):
         stroke_color = "black" if text_color != "black" else "white"
         
         if enable_shadow:
-            shadow_color = (0, 0, 0, 128) if text_color in ["white", "yellow", "pink", "lightgreen", "lightblue"] else (255, 255, 255, 128)
-            draw.multiline_text((img_width/2 + 2, y + 2), reshaped_text, font=font, fill=shadow_color,
-                                anchor="ma", align="center")
-                                
+            self.draw_text_shadow(image, reshaped_text, font, (img_width/2, y), "ma", "center", best_size)
+
         draw.multiline_text((img_width/2, y), reshaped_text, font=font, fill=text_color,
                             anchor="ma", align="center", stroke_width=2, stroke_fill=stroke_color)
+
+    def draw_text_shadow(self, image: Image.Image, text: str, font: ImageFont.FreeTypeFont, xy: Tuple[float, float], anchor: str, align: str, font_size: int) -> None:
+        """Draw a blurred drop shadow under text, the way the Android build does.
+
+        The shadow is the text itself, blurred and offset, composited under the glyphs.
+        Blur radius and offset scale with the font size, so a 28px caption and a 200px
+        headline get the same looking shadow.
+        """
+        # Android hands this radius to Skia, which turns it into a Gaussian sigma of
+        # radius * 0.57735 + 0.5. Pillow's GaussianBlur takes the sigma directly, so convert,
+        # otherwise the desktop blur comes out about 1.7x softer than the phone's.
+        blur_sigma = max(1.0, font_size * SHADOW_BLUR_RATIO) * 0.57735 + 0.5
+        offset_x = font_size * SHADOW_DX_RATIO
+        offset_y = font_size * SHADOW_DY_RATIO
+
+        left, top, right, bottom = ImageDraw.Draw(Image.new("RGBA", (1, 1))).multiline_textbbox(
+            xy, text, font=font, anchor=anchor, align=align
+        )
+        pad = int(round(blur_sigma * 3)) + 2
+        layer = Image.new(
+            "RGBA",
+            (max(1, int(round(right - left)) + 2 * pad), max(1, int(round(bottom - top)) + 2 * pad)),
+            (0, 0, 0, 0),
+        )
+        ImageDraw.Draw(layer).multiline_text(
+            (xy[0] - left + pad, xy[1] - top + pad), text, font=font,
+            fill=SHADOW_COLOR, anchor=anchor, align=align
+        )
+        layer = layer.filter(ImageFilter.GaussianBlur(blur_sigma))
+
+        dest_x = int(round(left - pad + offset_x))
+        dest_y = int(round(top - pad + offset_y))
+        # Trim whatever falls outside the image, then composite the shadow under the text.
+        src_left = max(0, -dest_x)
+        src_top = max(0, -dest_y)
+        dest_x = max(0, dest_x)
+        dest_y = max(0, dest_y)
+        layer = layer.crop((
+            src_left, src_top,
+            min(layer.width, src_left + image.width - dest_x),
+            min(layer.height, src_top + image.height - dest_y),
+        ))
+        if layer.width <= 0 or layer.height <= 0:
+            return
+        canvas = image if image.mode == "RGBA" else image.convert("RGBA")
+        canvas.alpha_composite(layer, (dest_x, dest_y))
+        if canvas is not image:
+            image.paste(canvas.convert(image.mode))
 
     def wrap_text(self, draw: ImageDraw.ImageDraw, text: str, font: ImageFont.FreeTypeFont, max_width: int) -> str:
         lines = text.split('\n')
@@ -886,7 +941,8 @@ class ImageTextEditorApp(QMainWindow):
             wrapped_lines.append(current_line)
         return "\n".join(wrapped_lines)
 
-    def draw_text_at_position(self, draw: ImageDraw.ImageDraw, text: str, font_identifier: str, text_color: str, image_size: Tuple[int, int], position: str, font_size: int, enable_shadow: bool = False) -> None:
+    def draw_text_at_position(self, image: Image.Image, text: str, font_identifier: str, text_color: str, image_size: Tuple[int, int], position: str, font_size: int, enable_shadow: bool = False) -> None:
+        draw = ImageDraw.Draw(image)
         margin = 20
         try:
             font = ImageFont.truetype(font_identifier, font_size)
@@ -930,10 +986,8 @@ class ImageTextEditorApp(QMainWindow):
         stroke_color = "black" if text_color != "black" else "white"
         
         if enable_shadow:
-            shadow_color = (0, 0, 0, 128) if text_color in ["white", "yellow", "pink", "lightgreen", "lightblue"] else (255, 255, 255, 128)
-            draw.multiline_text((x + 2, y + 2), reshaped_text, font=font, fill=shadow_color,
-                                anchor=anchor, align=h_align)
-                                
+            self.draw_text_shadow(image, reshaped_text, font, (x, y), anchor, h_align, font_size)
+
         draw.multiline_text((x, y), reshaped_text, font=font, fill=text_color,
                             anchor=anchor, align=h_align, stroke_width=2, stroke_fill=stroke_color)
 
