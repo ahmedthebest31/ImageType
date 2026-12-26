@@ -1,0 +1,32 @@
+name: CI
+
+# Pull requests need at least one check run: the Dependabot auto-merge
+# workflow only enables auto-merge once every check on the head commit has
+# passed, and it fails closed when a pull request has no checks at all.
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  checks:
+    name: checks
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out the repository
+        uses: actions/checkout@v7
+
+      - name: Set up Python
+        uses: actions/setup-python@v7
+        with:
+          python-version-file: ".python-version"
+
+      - name: Byte-compile every Python file
+        run: python -m compileall -q .
+
+      - name: Validate the update manifest
+        run: |
+          python -c "import json; d = json.load(open('version.json', encoding='utf-8')); assert d.get('version'), 'version.json has no version'; print('version.json ok:', d['version'])"
