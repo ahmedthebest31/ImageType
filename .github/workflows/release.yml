@@ -50,7 +50,7 @@ jobs:
           "$portHash  ImageType-win-x64-Portable.zip" | Out-File checksums-windows.txt -Encoding ascii -Append
 
       - name: Upload to Release
-        uses: softprops/action-gh-release@v2
+        uses: softprops/action-gh-release@v3
         with:
           files: |
             output/ImageType_Setup.exe
@@ -94,7 +94,7 @@ jobs:
           sha256sum ImageType-linux-x64.zip > checksums-linux.txt
 
       - name: Upload to Release
-        uses: softprops/action-gh-release@v2
+        uses: softprops/action-gh-release@v3
         with:
           files: |
             ImageType-linux-x64.zip
@@ -133,7 +133,7 @@ jobs:
           shasum -a 256 ImageType-mac-x64.zip > checksums-macos.txt
 
       - name: Upload to Release
-        uses: softprops/action-gh-release@v2
+        uses: softprops/action-gh-release@v3
         with:
           files: |
             ImageType-mac-x64.zip
