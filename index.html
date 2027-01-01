@@ -1,292 +1,283 @@
 <!DOCTYPE html>
-<html lang="en" dir="ltr" id="html-root" class="scroll-smooth">
+<html lang="en" dir="ltr">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    
-    <title>ImageType - Accessible Image Text Editor</title>
-    <meta name="description" content="ImageType is a premium, fully accessible desktop application empowering visually impaired users to write text on images effortlessly. Designed by Ahmed Samy Elkhouly.">
-    <meta name="keywords" content="imagetype, blind image editor, accessible text on image, arabic text on image, screen reader compatible, ahmed samy elkhouly">
-    <meta name="author" content="Ahmed Samy Elkhouly">
-    
-    <meta property="og:title" content="ImageType - Accessible Image Text Editor">
-    <meta property="og:description" content="A powerful tool empowering the blind and visually impaired to seamlessly write and format text on images.">
-    <meta property="og:image" content="assets/icon.png">
-    
-    <link rel="icon" type="image/x-icon" href="assets/icon_64.ico">
-    
-    <script src="https://cdn.tailwindcss.com"></script>
-    
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
-
-    <script>
-        tailwind.config = {
-            theme: {
-                extend: {
-                    colors: {
-                        darkbg: '#0F172A', /* Deep slate for premium look */
-                        darkcard: '#1E293B',
-                        accent: '#FBBF24', /* High contrast amber/yellow */
-                        textmain: '#F8FAFC',
-                        textmuted: '#94A3B8'
-                    }
-                }
-            }
-        }
-    </script>
-
-    <style>
-        /* Focus styles strictly for screen reader and keyboard navigation visibility */
-        *:focus-visible {
-            outline: 4px solid #FBBF24 !important;
-            outline-offset: 4px;
-            border-radius: 4px;
-        }
-        .premium-shadow {
-            box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.5), 0 10px 10px -5px rgba(0, 0, 0, 0.3);
-        }
-    </style>
-<meta name="google-site-verification" content="6dJSCNn8ohpqAlYO4LnfKK4mfcqprjGlAJ7fPZSJumU" />
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ImageType 3.0.0: put text on a picture, with a screen reader</title>
+<meta name="description" content="ImageType adds text to images: pick a picture, type the words, choose the font, size and position, then save or copy. Built for screen readers, with real Arabic shaping. Windows, Linux, macOS and Android. Free, GPL-3.0.">
+<link rel="icon" href="assets/icon_64.ico">
+<link rel="stylesheet" href="style.css?v=20270101">
 </head>
-<body class="bg-darkbg text-textmain font-sans min-h-screen flex flex-col antialiased selection:bg-accent selection:text-darkbg">
+<body>
 
-    <nav class="bg-darkcard/95 backdrop-blur-md p-6 shadow-2xl sticky top-0 z-50 border-b border-gray-700">
-        <div class="container mx-auto flex justify-between items-center max-w-7xl">
-            <div class="flex items-center space-x-4 rtl:space-x-reverse">
-                <img src="assets/icon_64.png" alt="" aria-hidden="true" class="w-12 h-12">
-                <span class="text-2xl font-black tracking-widest text-accent" data-i18n="nav_title">ImageType</span>
-            </div>
-            <button id="lang-toggle" class="bg-transparent border-2 border-accent text-accent px-6 py-2 rounded-lg font-bold hover:bg-accent hover:text-darkbg transition-colors duration-200" aria-label="Toggle Language">
-                العربية
-            </button>
-        </div>
+<a class="skip" href="#main">Skip to content</a>
+
+<header class="top">
+  <div class="wrap top-inner">
+    <a class="wordmark" href="index.html">
+      <img src="assets/icon_64.png" alt="" width="34" height="19">
+      <span class="name">ImageType</span>
+    </a>
+    <nav class="top-nav" aria-label="Sections">
+      <a href="#download">Download</a>
+      <a href="#android">Android</a>
+      <a href="https://github.com/ahmedthebest31/ImageType">GitHub</a>
     </nav>
+  </div>
+</header>
 
-    <main class="flex-grow">
-        
-        <section class="min-h-[85vh] flex flex-col justify-center items-center text-center px-4 py-24 relative overflow-hidden">
-            <div class="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-3/4 h-3/4 bg-accent/5 rounded-full blur-3xl -z-10 pointer-events-none"></div>
+<main id="main">
+  <div class="wrap">
 
-            <img src="assets/icon.png" alt="ImageType Application Icon" class="w-64 h-64 mx-auto mb-10 premium-shadow rounded-3xl transition-transform duration-300 hover:scale-105">
-            
-            <h1 class="text-5xl md:text-7xl font-extrabold mb-8 text-white tracking-tight" data-i18n="hero_title">
-                The <span class="text-accent">Ultimate</span> Image Editor
-            </h1>
-            
-            <p class="text-2xl md:text-3xl text-gray-300 mb-12 max-w-4xl mx-auto leading-relaxed" data-i18n="hero_subtitle">
-                A professional, cross-platform tool exclusively engineered to empower the blind and visually impaired to seamlessly write, format, and share text on images.
-            </p>
-            
-            <div class="flex flex-col sm:flex-row gap-6 justify-center w-full max-w-2xl">
-                <a href="#downloads" class="bg-accent text-darkbg text-2xl font-bold py-5 px-12 rounded-xl hover:bg-yellow-400 transition-all duration-200 premium-shadow" data-i18n="hero_cta">
-                    <i class="fa-solid fa-download mr-3 rtl:ml-3 rtl:mr-0" aria-hidden="true"></i> Download Now
-                </a>
-                <a href="https://github.com/ahmedthebest31/ImageType" target="_blank" rel="noopener noreferrer" class="bg-darkcard border border-gray-600 text-white text-xl font-bold py-5 px-12 rounded-xl hover:bg-gray-700 transition-all duration-200" data-i18n="hero_github">
-                    <i class="fa-brands fa-github mr-3 rtl:ml-3 rtl:mr-0" aria-hidden="true"></i> View Source
-                </a>
-            </div>
-        </section>
+    <section class="hero" aria-labelledby="title">
+      <div class="hero-copy">
+        <p class="kicker">Version 3.0.0</p>
+        <h1 id="title">Type the words. ImageType puts them on the picture.</h1>
+        <p class="lede">A small desktop app for putting text on an image: choose a photo or a plain colour,
+          write what you want, pick the font, size, colour and position, and save it or copy it. It was
+          built for blind and low-vision users first, so every control is on the keyboard, everything says
+          what it is, and Arabic and English sit on the canvas correctly, side by side.</p>
 
-        <div class="flex justify-center my-8" aria-hidden="true">
-            <div class="w-32 h-1.5 bg-accent rounded-full opacity-50"></div>
+        <p class="actions">
+          <a class="btn btn-primary" href="https://github.com/ahmedthebest31/ImageType/releases/download/v3.0.0/ImageType_Setup.exe">Download for Windows (installer, 64 MB)</a>
+          <a class="btn btn-ghost" href="#download">Other platforms</a>
+        </p>
+
+        <p class="cmd-line">Or install it from the command line:
+          <code>winget install AhmedSamy.ImageType</code></p>
+
+        <ul class="facts">
+          <li><span class="num">5</span><span class="label">languages in the interface: English, Arabic,
+            Spanish, French, Italian</span></li>
+          <li><span class="num">0</span><span class="label">accounts, analytics or telemetry</span></li>
+          <li id="downloads-fact" hidden><span class="num" id="downloads-num"></span><span class="label">downloads
+            so far</span></li>
+        </ul>
+      </div>
+
+      <div class="hero-art" aria-hidden="true">
+        <div class="canvas">
+          <p class="canvas-text">كل عام وأنتم بخير</p>
+          <p class="canvas-sub">Happy new year</p>
         </div>
+        <p class="canvas-caption" aria-hidden="true">The canvas, with the text, its font and its shadow</p>
+      </div>
+    </section>
 
-        <section class="py-32 px-4 container mx-auto max-w-7xl">
-            <h2 class="text-4xl md:text-5xl font-black text-center mb-24 text-white" data-i18n="features_heading">Unmatched Capabilities</h2>
-            
-            <div class="grid grid-cols-1 md:grid-cols-2 gap-y-24 gap-x-16">
-                
-                <article class="flex flex-col sm:flex-row items-start gap-8">
-                    <div class="flex-shrink-0 bg-darkcard p-6 rounded-2xl border border-gray-700 premium-shadow">
-                        <i class="fa-solid fa-ear-listen text-6xl text-accent" aria-hidden="true"></i>
-                    </div>
-                    <div>
-                        <h3 class="text-3xl font-bold mb-4 text-white" data-i18n="feat1_title">100% Screen Reader Optimized</h3>
-                        <p class="text-xl text-textmuted leading-relaxed" data-i18n="feat1_desc">Every button, slider, and layout is programmatically exposed using PySide6. Built specifically to work flawlessly with modern screen readers without visual clutter.</p>
-                    </div>
-                </article>
+    <p class="art-note">That picture is drawn by this page, not a screenshot: what ImageType makes is your
+      own text on your own image, at the size and place you choose.</p>
 
-                <article class="flex flex-col sm:flex-row items-start gap-8">
-                    <div class="flex-shrink-0 bg-darkcard p-6 rounded-2xl border border-gray-700 premium-shadow">
-                        <i class="fa-solid fa-language text-6xl text-accent" aria-hidden="true"></i>
-                    </div>
-                    <div>
-                        <h3 class="text-3xl font-bold mb-4 text-white" data-i18n="feat2_title">Flawless Arabic Support</h3>
-                        <p class="text-xl text-textmuted leading-relaxed" data-i18n="feat2_desc">Native RTL rendering combined with a smart font fallback engine. If a system font lacks Arabic glyphs, it instantly falls back to the embedded Amiri font to prevent broken text.</p>
-                    </div>
-                </article>
+    <section id="download" aria-labelledby="download-title">
+      <h2 id="download-title">Download and install</h2>
+      <p>Every file below is on the
+        <a href="https://github.com/ahmedthebest31/ImageType/releases/latest">releases page</a>, with a
+        checksum file next to it. ImageType 3.0.0 was released on 29 May 2026.</p>
 
-                <article class="flex flex-col sm:flex-row items-start gap-8">
-                    <div class="flex-shrink-0 bg-darkcard p-6 rounded-2xl border border-gray-700 premium-shadow">
-                        <i class="fa-solid fa-wand-magic-sparkles text-6xl text-accent" aria-hidden="true"></i>
-                    </div>
-                    <div>
-                        <h3 class="text-3xl font-bold mb-4 text-white" data-i18n="feat3_title">Binary Search Auto-Sizing</h3>
-                        <p class="text-xl text-textmuted leading-relaxed" data-i18n="feat3_desc">Just type. Our advanced algorithm uses binary search to instantly calculate and apply the absolute maximum font size that fits your text within the image dimensions.</p>
-                    </div>
-                </article>
+      <div class="platforms">
 
-                <article class="flex flex-col sm:flex-row items-start gap-8">
-                    <div class="flex-shrink-0 bg-darkcard p-6 rounded-2xl border border-gray-700 premium-shadow">
-                        <i class="fa-solid fa-clipboard-check text-6xl text-accent" aria-hidden="true"></i>
-                    </div>
-                    <div>
-                        <h3 class="text-3xl font-bold mb-4 text-white" data-i18n="feat4_title">Instant Clipboard Export</h3>
-                        <p class="text-xl text-textmuted leading-relaxed" data-i18n="feat4_desc">Skip the file dialogs. Export your finished graphic directly to your system clipboard with a single keystroke, ready to be pasted into social media or chats.</p>
-                    </div>
-                </article>
+        <article class="platform" aria-labelledby="win">
+          <h3 id="win">Windows</h3>
+          <p class="req">Windows 10 or 11, 64-bit. Two ways to have it.</p>
+          <p class="cmd"><code>winget install AhmedSamy.ImageType</code></p>
+          <p><strong>The installer</strong> puts ImageType on your computer and keeps its languages,
+            templates, fonts and themes in <code>Documents\Ahmed Samy\ImageType</code>, so they are yours to
+            edit. Download
+            <a href="https://github.com/ahmedthebest31/ImageType/releases/download/v3.0.0/ImageType_Setup.exe">ImageType_Setup.exe</a>
+            (64 MB) and run it.</p>
+          <p><strong>The portable version</strong> is a folder you unzip anywhere, including a USB stick.
+            Download
+            <a href="https://github.com/ahmedthebest31/ImageType/releases/download/v3.0.0/ImageType-win-x64-Portable.zip">ImageType-win-x64-Portable.zip</a>
+            (62 MB), unzip it, and run <code>ImageType.exe</code>. Keep any of your own fonts, templates and
+            themes in a folder named <code>data</code> next to the exe.</p>
+        </article>
 
-            </div>
-        </section>
+        <article class="platform" aria-labelledby="linux">
+          <h3 id="linux">Linux</h3>
+          <p class="req">A 64-bit build, unzipped and run.</p>
+          <p class="cmd"><code>unzip ImageType-linux-x64.zip &amp;&amp; ./ImageType</code></p>
+          <p>Download
+            <a href="https://github.com/ahmedthebest31/ImageType/releases/download/v3.0.0/ImageType-linux-x64.zip">ImageType-linux-x64.zip</a>
+            (87 MB), unzip it and start the program inside.</p>
+        </article>
 
-        <div class="flex justify-center my-8" aria-hidden="true">
-            <div class="w-32 h-1.5 bg-accent rounded-full opacity-50"></div>
-        </div>
+        <article class="platform" aria-labelledby="mac">
+          <h3 id="mac">macOS</h3>
+          <p class="req">An Intel build, for macOS.</p>
+          <p class="cmd"><code>unzip ImageType-mac-x64.zip</code></p>
+          <p>Download
+            <a href="https://github.com/ahmedthebest31/ImageType/releases/download/v3.0.0/ImageType-mac-x64.zip">ImageType-mac-x64.zip</a>
+            (47 MB) and unzip it. The build is not notarized, so macOS stops it once: open System Settings,
+            Privacy &amp; Security, and press <strong>Open Anyway</strong>.</p>
+        </article>
 
-        <section id="downloads" class="py-32 px-4 container mx-auto max-w-7xl">
-            <div class="text-center mb-20">
-                <h2 class="text-5xl font-black text-white mb-6" data-i18n="download_heading">Get ImageType Now</h2>
-                <p class="text-2xl text-textmuted" data-i18n="download_subheading">Select your operating system to download the latest stable release.</p>
-            </div>
-            
-            <div class="grid grid-cols-1 lg:grid-cols-3 gap-12 text-center">
-                
-                <article class="bg-darkcard rounded-3xl p-12 border border-gray-700 premium-shadow flex flex-col items-center hover:border-blue-500 transition-colors duration-300">
-                    <h3 class="text-3xl font-bold mb-8 text-white">Windows</h3>
-                    <i class="fa-brands fa-windows text-9xl text-blue-500 mb-12" aria-hidden="true"></i>
-                    
-                    <div class="w-full space-y-6 mt-auto">
-                        <a href="https://github.com/ahmedthebest31/ImageType/releases/latest/download/ImageType_Setup.exe" class="block bg-blue-600 hover:bg-blue-500 text-white text-xl font-bold py-4 px-6 rounded-xl transition-colors duration-200" aria-label="Download Windows Installer Setup">
-                            <i class="fa-solid fa-download mr-3 rtl:ml-3 rtl:mr-0" aria-hidden="true"></i> <span data-i18n="btn_win_installer">User Installer (.exe)</span>
-                        </a>
-                        <a href="https://github.com/ahmedthebest31/ImageType/releases/latest/download/ImageType-win-x64-Portable.zip" class="block bg-gray-700 hover:bg-gray-600 text-white text-xl font-bold py-4 px-6 rounded-xl transition-colors duration-200" aria-label="Download Windows Portable Zip">
-                            <i class="fa-solid fa-box-archive mr-3 rtl:ml-3 rtl:mr-0" aria-hidden="true"></i> <span data-i18n="btn_win_portable">Portable Archive (.zip)</span>
-                        </a>
-                    </div>
-                </article>
+      </div>
+    </section>
 
-                <article class="bg-darkcard rounded-3xl p-12 border border-gray-700 premium-shadow flex flex-col items-center hover:border-gray-300 transition-colors duration-300">
-                    <h3 class="text-3xl font-bold mb-8 text-white">macOS</h3>
-                    <i class="fa-brands fa-apple text-9xl text-gray-200 mb-12" aria-hidden="true"></i>
-                    
-                    <div class="w-full space-y-6 mt-auto">
-                        <a href="https://github.com/ahmedthebest31/ImageType/releases/latest/download/ImageType-mac-x64.zip" class="block bg-gray-200 hover:bg-white text-darkbg text-xl font-bold py-4 px-6 rounded-xl transition-colors duration-200" aria-label="Download macOS App Bundle">
-                            <i class="fa-solid fa-download mr-3 rtl:ml-3 rtl:mr-0" aria-hidden="true"></i> <span data-i18n="btn_mac">App Bundle (.zip)</span>
-                        </a>
-                    </div>
-                </article>
+    <section id="android" class="android" aria-labelledby="android-title">
+      <div>
+        <h2 id="android-title">ImageType on a phone</h2>
+        <p>The same idea on Android: add your text to a picture and share it, without a desktop. It is free,
+          has no ads and no tracking, and works with TalkBack.</p>
+        <p class="android-actions">
+          <a class="btn btn-primary" href="https://play.google.com/store/apps/details?id=com.ahmedsamy.imagetype">Get it on Google Play</a>
+          <a class="btn btn-ghost" href="https://apt.izzysoft.de/fdroid/index/apk/com.ahmedsamy.imagetype">Get it from IzzyOnDroid</a>
+        </p>
+        <p class="note">The Android app is open source too:
+          <a href="https://github.com/ahmedthebest31/ImageType-android-app">github.com/ahmedthebest31/ImageType-android-app</a>.</p>
+      </div>
+    </section>
 
-                <article class="bg-darkcard rounded-3xl p-12 border border-gray-700 premium-shadow flex flex-col items-center hover:border-yellow-500 transition-colors duration-300">
-                    <h3 class="text-3xl font-bold mb-8 text-white">Linux</h3>
-                    <i class="fa-brands fa-linux text-9xl text-accent mb-12" aria-hidden="true"></i>
-                    
-                    <div class="w-full space-y-6 mt-auto">
-                        <a href="https://github.com/ahmedthebest31/ImageType/releases/latest/download/ImageType-linux-x64.zip" class="block bg-accent hover:bg-yellow-400 text-darkbg text-xl font-bold py-4 px-6 rounded-xl transition-colors duration-200" aria-label="Download Linux Portable Archive">
-                            <i class="fa-solid fa-download mr-3 rtl:ml-3 rtl:mr-0" aria-hidden="true"></i> <span data-i18n="btn_linux">Portable Archive (.zip)</span>
-                        </a>
-                    </div>
-                </article>
+    <section aria-labelledby="features">
+      <h2 id="features">What it does</h2>
+      <ul class="features">
+        <li>
+          <h3>Made for a screen reader</h3>
+          <p>A native Qt interface, so NVDA, JAWS and the other screen readers read it as a normal Windows
+            program. Every control has a name and a description, the tab order follows the work, and the
+            focus is always visible.</p>
+        </li>
+        <li>
+          <h3>Arabic that stays joined</h3>
+          <p>Right-to-left Arabic, and Arabic mixed with English, are shaped properly instead of falling
+            apart into separate letters. If a font cannot draw Arabic, ImageType notices and switches to the
+            Amiri font that ships with it.</p>
+        </li>
+        <li>
+          <h3>Text that always fits</h3>
+          <p>Tick Fit to Width and the program works out the largest font size that still fits inside the
+            picture, by searching for it rather than guessing, so long text never runs off the edge.</p>
+        </li>
+        <li>
+          <h3>Placed where you want it</h3>
+          <p>Nine anchors, from top left to bottom right, or free positioning with the sliders. The anchor
+            steps aside when wrapping decides the layout.</p>
+        </li>
+        <li>
+          <h3>Readable on any picture</h3>
+          <p>An optional shadow, and an outline that changes its thickness with the colour of the text, so
+            white text stays readable on a white wall and dark text on a dark one.</p>
+        </li>
+        <li>
+          <h3>Your background, or none</h3>
+          <p>Open a photo from your computer, make a plain colour canvas, or export a transparent PNG with
+            only the text on it, ready to lay over something else.</p>
+        </li>
+        <li>
+          <h3>The sizes social media wants</h3>
+          <p>Presets for 16:9, 1:1 and 9:16, which covers a YouTube thumbnail, an Instagram post and a
+            Short or a Reel.</p>
+        </li>
+        <li>
+          <h3>Copy, or save</h3>
+          <p>Copy the finished picture straight to the clipboard and paste it into a chat, or save it as
+            PNG or JPG with the quality you choose.</p>
+        </li>
+        <li>
+          <h3>Templates you keep</h3>
+          <p>Save the text style, font, colours and canvas settings as a template, and open it again next
+            time instead of setting it all up again.</p>
+        </li>
+        <li>
+          <h3>Light and dark</h3>
+          <p>Two themes, switched from the menu, applied at once without restarting.</p>
+        </li>
+        <li>
+          <h3>Five languages</h3>
+          <p>The interface speaks English, Arabic, Spanish, French and Italian, and switches while it is
+            running.</p>
+        </li>
+        <li>
+          <h3>Kept up to date</h3>
+          <p>ImageType checks for a newer release when it starts and offers it; nothing is downloaded until
+            you say yes.</p>
+        </li>
+      </ul>
+    </section>
 
-            </div>
-        </section>
+    <section aria-labelledby="who">
+      <h2 id="who">What people use it for</h2>
+      <ul class="uses">
+        <li><strong>Greetings and cards</strong> for Eid, a birthday or a holiday, with the words written
+          in Arabic or English.</li>
+        <li><strong>Thumbnails and captions</strong> for a video, a Short or a Reel.</li>
+        <li><strong>Quote pictures</strong>: a sentence you like, over a colour or a photo.</li>
+        <li><strong>Teaching material</strong>: a clear line of text on a plain background, ready to read
+          aloud or to share.</li>
+      </ul>
+    </section>
 
-    </main>
+    <section aria-labelledby="faq">
+      <h2 id="faq">Questions</h2>
 
-    <footer class="bg-[#0B1120] border-t border-gray-800 py-12 mt-12">
-        <div class="container mx-auto px-4 text-center">
-            <h2 class="text-2xl font-bold text-white mb-4" data-i18n="footer_designed">Engineered & Developed by Ahmed Samy Elkhouly</h2>
-            <p class="text-lg text-textmuted mb-8" data-i18n="footer_desc">Dedicated to making digital creation accessible for everyone.</p>
-            
-            <a href="https://github.com/ahmedthebest31/ImageType" target="_blank" rel="noopener noreferrer" class="inline-flex items-center justify-center space-x-3 rtl:space-x-reverse text-xl text-accent hover:text-white transition-colors duration-200" aria-label="Visit the open source repository on GitHub">
-                <i class="fa-brands fa-github text-3xl" aria-hidden="true"></i>
-                <span class="font-bold" data-i18n="footer_github">Open Source on GitHub</span>
-            </a>
-        </div>
-    </footer>
+      <details>
+        <summary>Do I need to see the screen to use it?</summary>
+        <p>No, and that is what it was built for. Every control is reachable from the keyboard, every one
+          has a name a screen reader can read, and the program says what it is doing as it goes. It works
+          for everyone else the same way.</p>
+      </details>
 
-    <script>
-        // All text content mapped properly for both languages
-        const translations = {
-            en: {
-                nav_title: "ImageType",
-                hero_title: "The Ultimate Image Editor",
-                hero_subtitle: "A professional, cross-platform tool exclusively engineered to empower the blind and visually impaired to seamlessly write, format, and share text on images.",
-                hero_cta: "Download Now",
-                hero_github: "View Source",
-                features_heading: "Unmatched Capabilities",
-                feat1_title: "100% Screen Reader Optimized",
-                feat1_desc: "Every button, slider, and layout is programmatically exposed using PySide6. Built specifically to work flawlessly with modern screen readers without visual clutter.",
-                feat2_title: "Flawless Arabic Support",
-                feat2_desc: "Native RTL rendering combined with a smart font fallback engine. If a system font lacks Arabic glyphs, it instantly falls back to the embedded Amiri font to prevent broken text.",
-                feat3_title: "Binary Search Auto-Sizing",
-                feat3_desc: "Just type. Our advanced algorithm uses binary search to instantly calculate and apply the absolute maximum font size that fits your text within the image dimensions.",
-                feat4_title: "Instant Clipboard Export",
-                feat4_desc: "Skip the file dialogs. Export your finished graphic directly to your system clipboard with a single keystroke, ready to be pasted into social media or chats.",
-                download_heading: "Get ImageType Now",
-                download_subheading: "Select your operating system to download the latest stable release.",
-                btn_win_installer: "User Installer (.exe)",
-                btn_win_portable: "Portable Archive (.zip)",
-                btn_mac: "App Bundle (.zip)",
-                btn_linux: "Portable Archive (.zip)",
-                footer_designed: "Engineered & Developed by Ahmed Samy Elkhouly",
-                footer_desc: "Dedicated to making digital creation accessible for everyone.",
-                footer_github: "Open Source on GitHub",
-                toggle_text: "العربية"
-            },
-            ar: {
-                nav_title: "إيمدج تايب",
-                hero_title: "المحرر الأقوى للصور",
-                hero_subtitle: "أداة احترافية مخصصة ومصممة هندسياً لتمكين المكفوفين وضعاف البصر من الكتابة على الصور، تنسيق النصوص، ومشاركتها بكل استقلالية وسهولة.",
-                hero_cta: "حمل البرنامج الآن",
-                hero_github: "تصفح الكود المصدري",
-                features_heading: "إمكانيات لا تقارن",
-                feat1_title: "توافق 100% مع قارئات الشاشة",
-                feat1_desc: "تمت برمجة كل زر وأداة لتقرأ برمجياً بشكل سليم. البرنامج مصمم خصيصاً ليتفاعل بسلاسة مع كافة قارئات الشاشة الحديثة بدون أي تشتيت بصري.",
-                feat2_title: "دعم مثالي للغة العربية",
-                feat2_desc: "دعم أصيل للكتابة من اليمين لليسار، مع محرك طوارئ للخطوط يكتشف نقص الحروف ويعود تلقائياً لخط الأميري المدمج ليمنع تقطع النص نهائياً.",
-                feat3_title: "خوارزمية البحث الثنائي",
-                feat3_desc: "فقط اكتب ما تريد؛ خوارزميتنا المعقدة تقوم بحساب وتطبيق الحجم المثالي للخط تلقائياً وفي أجزاء من الثانية ليملأ النص حدود الصورة بالملي.",
-                feat4_title: "تصدير فوري للحافظة",
-                feat4_desc: "تجاوز نوافذ الحفظ المعقدة. قم بتصدير تصميمك النهائي مباشرة إلى حافظة النظام بضغطة واحدة، لتلصقه فوراً في أي محادثة أو تطبيق.",
-                download_heading: "حمل البرنامج الآن",
-                download_subheading: "اختر نظام التشغيل الخاص بك لتحميل أحدث إصدار مستقر.",
-                btn_win_installer: "نسخة التثبيت (Setup.exe)",
-                btn_win_portable: "نسخة محمولة (.zip)",
-                btn_mac: "حزمة التطبيق (.zip)",
-                btn_linux: "نسخة محمولة (.zip)",
-                footer_designed: "تصميم وتطوير المهندس: أحمد سامي الخولي",
-                footer_desc: "نسعى لجعل صناعة المحتوى الرقمي في متناول الجميع.",
-                footer_github: "مفتوح المصدر على GitHub",
-                toggle_text: "English"
-            }
-        };
+      <details>
+        <summary>Does it upload my pictures anywhere?</summary>
+        <p>No. The picture you open, the text you type and the file you save stay on your computer. The only
+          thing ImageType fetches is a small version file from GitHub, to see whether a newer release
+          exists. The <a href="privacy.html">privacy page</a> lists it exactly.</p>
+      </details>
 
-        const htmlRoot = document.getElementById('html-root');
-        const langToggleBtn = document.getElementById('lang-toggle');
-        
-        let currentLang = localStorage.getItem('imagetype_lang') || 'en';
-        applyLanguage(currentLang);
+      <details>
+        <summary>Where are my templates and settings kept?</summary>
+        <p>With the installer, in <code>Documents\Ahmed Samy\ImageType</code>, in the
+          <code>templates</code> folder and a <code>config.json</code> file. In the portable version they
+          live in the <code>data</code> folder next to the exe, so the whole thing travels on a USB stick.</p>
+      </details>
 
-        langToggleBtn.addEventListener('click', () => {
-            currentLang = currentLang === 'en' ? 'ar' : 'en';
-            localStorage.setItem('imagetype_lang', currentLang);
-            applyLanguage(currentLang);
-        });
+      <details>
+        <summary>Does Arabic work, and mixed Arabic and English?</summary>
+        <p>Yes. Arabic is shaped and joined correctly, and a line that mixes Arabic and English keeps each
+          part in its own direction. If the font you picked cannot draw Arabic, the Amiri font that comes
+          with ImageType takes over instead of showing empty boxes.</p>
+      </details>
 
-        function applyLanguage(lang) {
-            htmlRoot.setAttribute('lang', lang);
-            htmlRoot.setAttribute('dir', lang === 'ar' ? 'rtl' : 'ltr');
-            
-            langToggleBtn.textContent = translations[lang].toggle_text;
+      <details>
+        <summary>Is it free?</summary>
+        <p>Yes. ImageType is GPL-3.0, there is no paid version, no account and no advertising.</p>
+      </details>
 
-            document.querySelectorAll('[data-i18n]').forEach(element => {
-                const key = element.getAttribute('data-i18n');
-                if (translations[lang][key]) {
-                    // Update inner HTML to preserve icons or tags inside the text
-                    element.innerHTML = translations[lang][key];
-                }
-            });
-        }
-    </script>
+      <details>
+        <summary>Does this page track me?</summary>
+        <p>No analytics, no cookies, no third-party request. The page fetches one small file from its own
+          address to show the download count, and that is all.</p>
+      </details>
+    </section>
+
+  </div>
+</main>
+
+<footer class="bottom">
+  <div class="wrap bottom-inner">
+    <p class="credit">ImageType 3.0.0, created by Ahmed Samy (@ahmedthebest31).</p>
+    <p class="credit">GNU General Public License v3.0.
+      <a href="https://github.com/ahmedthebest31/ImageType/blob/main/LICENSE">Read the licence</a>.</p>
+    <p class="credit">
+      <a href="privacy.html">Privacy policy</a>
+      <span aria-hidden="true">·</span>
+      <a href="https://github.com/ahmedthebest31/ImageType">Source on GitHub</a>
+      <span aria-hidden="true">·</span>
+      <a href="https://github.com/ahmedthebest31/ImageType/issues">Report a problem</a>
+    </p>
+  </div>
+</footer>
+
+<script>
+// The download count is a file this repository's own workflow refreshes from the
+// GitHub API. With no releases, or no file, the line stays hidden.
+fetch('downloads.json', { cache: 'no-store' })
+  .then(function (r) { return r.ok ? r.json() : null; })
+  .then(function (d) {
+    if (!d || !d.total) return;
+    document.getElementById('downloads-num').textContent = Number(d.total).toLocaleString('en-US');
+    document.getElementById('downloads-fact').hidden = false;
+  })
+  .catch(function () {});
+</script>
 </body>
 </html>

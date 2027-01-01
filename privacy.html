@@ -1,0 +1,127 @@
+<!DOCTYPE html>
+<html lang="en" dir="ltr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ImageType privacy policy</title>
+<meta name="description" content="What ImageType stores on your computer, the one request it makes, and how to remove it. No account, no analytics, no upload of your pictures.">
+<link rel="icon" href="assets/icon_64.ico">
+<link rel="stylesheet" href="style.css?v=20270101">
+</head>
+<body>
+
+<a class="skip" href="#main">Skip to content</a>
+
+<header class="top">
+  <div class="wrap top-inner">
+    <a class="wordmark" href="index.html">
+      <img src="assets/icon_64.png" alt="" width="34" height="19">
+      <span class="name">ImageType</span>
+    </a>
+    <nav class="top-nav" aria-label="Sections">
+      <a href="index.html">The program</a>
+      <a href="https://github.com/ahmedthebest31/ImageType">GitHub</a>
+    </nav>
+  </div>
+</header>
+
+<main id="main">
+  <div class="wrap policy">
+
+    <h1>ImageType privacy policy</h1>
+
+    <p class="lede">ImageType puts text on images on your own computer. It has no account, no sign-in, no
+      analytics and no server of its own. This page says what it keeps and what it sends, so you can check
+      both against the source.</p>
+
+    <p class="updated">Last updated: 1 January 2027</p>
+
+    <section aria-labelledby="pictures">
+      <h2 id="pictures">Your pictures and your text stay with you</h2>
+      <p>The image you open, the text you type, the picture you make and the file you save never leave your
+        computer. ImageType does not upload them anywhere, and it has no way to: there is no upload code in
+        the program.</p>
+    </section>
+
+    <section aria-labelledby="sends">
+      <h2 id="sends">The one thing it sends</h2>
+      <p>When it starts, ImageType asks GitHub for a small file in its own repository,
+        <code>version.json</code>, to see whether a newer release exists. That request says nothing about
+        you or your work. If a newer release is offered and you accept it, the installer is downloaded from
+        the address that file names, on GitHub. Nothing is downloaded unless you say yes.</p>
+      <p>There is no telemetry, no crash reporting, no advertising and no other request of any kind.</p>
+    </section>
+
+    <section aria-labelledby="stored">
+      <h2 id="stored">What is stored on your computer</h2>
+      <ul>
+        <li><strong>Your settings</strong>, in <code>config.json</code>: the interface language and the
+          theme you chose.</li>
+        <li><strong>Your templates</strong>, as <code>.json</code> files in the <code>templates</code>
+          folder, one for each style you save, holding the text style, font, colours and canvas settings
+          you set up.</li>
+        <li><strong>The program's own files</strong>: the language files, the themes, the fonts that ship
+          with it, and the images you choose to save, which go wherever you point the save dialog.</li>
+      </ul>
+      <p>Where they live depends on how you installed it. The installer keeps them in
+        <code>Documents\Ahmed Samy\ImageType</code>, so they are easy to find and to back up. The portable
+        version keeps them in a <code>data</code> folder next to <code>ImageType.exe</code>, so the whole
+        program can travel on a USB stick.</p>
+    </section>
+
+    <section aria-labelledby="system">
+      <h2 id="system">What it changes on your system</h2>
+      <ul>
+        <li>The <strong>installer</strong> registers ImageType as a normal Windows program, so it appears in
+          the Start menu and in Add or Remove Programs. The portable version registers nothing and writes
+          nothing outside its own folder.</li>
+        <li>ImageType asks for <strong>no special permissions</strong> and needs no administrator rights to
+          run.</li>
+        <li>It opens no ports, installs no service and starts no background process when it is closed.</li>
+      </ul>
+    </section>
+
+    <section aria-labelledby="remove">
+      <h2 id="remove">Removing it</h2>
+      <ul>
+        <li><strong>Installed version:</strong> uninstall it from Add or Remove Programs, then delete
+          <code>Documents\Ahmed Samy\ImageType</code>, which holds your templates, settings and the fonts
+          and themes it copied there.</li>
+        <li><strong>Portable version:</strong> delete the folder you unzipped. Nothing else is left behind.</li>
+        <li><strong>Android app:</strong> uninstall it from the phone as any other app; its data goes with
+          it.</li>
+      </ul>
+    </section>
+
+    <section aria-labelledby="code">
+      <h2 id="code">Reading the code</h2>
+      <p>ImageType is open source under GPL-3.0. The update check is in <code>update_manager.py</code>, the
+        paths for the settings, templates and fonts are in <code>main.py</code>, and the rest of the program
+        is in the same two files.</p>
+      <p><a href="https://github.com/ahmedthebest31/ImageType">github.com/ahmedthebest31/ImageType</a></p>
+      <p>Questions: open an issue at
+        <a href="https://github.com/ahmedthebest31/ImageType/issues">github.com/ahmedthebest31/ImageType/issues</a>.</p>
+    </section>
+
+    <p class="back"><a href="index.html">Back to the ImageType page</a></p>
+
+  </div>
+</main>
+
+<footer class="bottom">
+  <div class="wrap bottom-inner">
+    <p class="credit">ImageType 3.0.0, created by Ahmed Samy (@ahmedthebest31).</p>
+    <p class="credit">GNU General Public License v3.0.
+      <a href="https://github.com/ahmedthebest31/ImageType/blob/main/LICENSE">Read the licence</a>.</p>
+    <p class="credit">
+      <a href="privacy.html">Privacy policy</a>
+      <span aria-hidden="true">·</span>
+      <a href="https://github.com/ahmedthebest31/ImageType">Source on GitHub</a>
+      <span aria-hidden="true">·</span>
+      <a href="https://github.com/ahmedthebest31/ImageType/issues">Report a problem</a>
+    </p>
+  </div>
+</footer>
+
+</body>
+</html>

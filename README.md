@@ -2,6 +2,9 @@
 
 Easy image editing for everyone: ImageType empowers visually impaired users to effortlessly add custom text to images for social media, greeting cards, and more, all with full screen reader compatibility. 🌟
 
+The project page, with the downloads for every platform, the Android links and the privacy policy, is at
+[ahmedthebest31.github.io/ImageType](https://ahmedthebest31.github.io/ImageType/).
+
 ---
 
 ## 🧐 Overview

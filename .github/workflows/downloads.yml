@@ -1,0 +1,62 @@
+name: downloads
+
+# Keeps downloads.json true: the number of times the release files have
+# been downloaded, straight from the GitHub API. The page reads that file, so
+# the count on the site is a real number and nothing has to track a visitor.
+
+on:
+  schedule:
+    - cron: '17 3 * * *'
+  release:
+    types: [published]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: downloads
+  cancel-in-progress: true
+
+jobs:
+  count:
+    name: Count the release downloads
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Write downloads.json
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          # --jq prints one count per line, over every page of releases, and
+          # awk adds them up.
+          total="$(gh api --paginate "repos/${GITHUB_REPOSITORY}/releases?per_page=100" \
+            --jq '.[].assets[].download_count' | awk '{ sum += $1 } END { print sum + 0 }')"
+
+          # Leave the file alone when the number has not moved, so a quiet day
+          # is not a commit.
+          previous="$(jq -r '.total // -1' downloads.json 2>/dev/null || echo -1)"
+          if [ "$previous" = "$total" ]; then
+            echo "Still $total downloads; nothing to write."
+            exit 0
+          fi
+
+          updated="$(date -u +%Y-%m-%dT%H:%M:%SZ)"
+          
+          printf '{\n  "total": %s,\n  "updated": "%s"\n}\n' "$total" "$updated" > downloads.json
+          cat downloads.json
+
+      - name: Commit it, but only when the number changed
+        run: |
+          set -euo pipefail
+          if git diff --quiet -- downloads.json; then
+            echo "The count has not changed; nothing to commit."
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add downloads.json
+          git commit -m "chore(site): refresh the download count"
+          git push
