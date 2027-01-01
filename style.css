@@ -445,6 +445,10 @@ details p {
 
 @media (max-width: 860px) {
   body { font-size: 16px; }
+  /* The wordmark and three links do not fit on one phone-width row, so the
+     navigation drops to a second row instead of running off the edge. */
+  .top-inner { flex-wrap: wrap; row-gap: 4px; }
+  .top-nav { width: 100%; gap: 16px; }
   .hero {
     grid-template-columns: 1fr;
     gap: 28px;
